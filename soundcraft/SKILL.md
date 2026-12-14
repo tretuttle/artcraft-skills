@@ -16,7 +16,7 @@ description: >-
 
 Matches SoundCraft 0.21.0.
 
-**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\SoundCraft\soundcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\SoundCraft\soundcraft-cli.exe`). Developer builds on Windows: `%LOCALAPPDATA%\ArtCraft Launcher\pre-release\v1\apps\<app>\<app>.exe`. Linux: package installs put `<app>` and `<app>-cli` in `/usr/bin`, developer builds as `<app>-nightly` and `<app>-nightly-cli`; AppImage installs live in `~/Applications`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
 
 # SoundCraft
 
