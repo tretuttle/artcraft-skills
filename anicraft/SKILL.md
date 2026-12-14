@@ -14,6 +14,8 @@ description: >-
 
 Matches AniCraft 0.3.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\AniCraft\anicraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # AniCraft
 
 **Start here.** AniCraft is a 2D vector animation studio for frame-by-frame and tweened animation; it is early alpha.
@@ -84,46 +86,6 @@ AniCraft is an open-source, independent reimplementation of Adobe Animate's 2D v
 ## How to operate
 
 **Desktop.** Launch with `open -a "AniCraft"` on macOS (native builds elsewhere). The window holds one document: a start screen offers New presets, Open, the sample and recent files; after that the stage, tools, timeline, Properties and Library are the main surfaces (`src/start.rs`, `src/app.rs`).
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `AniCraft.app`; it does not put `anicraft-cli` on your `PATH`.
-It **does** ship a copy inside the bundle at `/Applications/AniCraft.app/Contents/MacOS/anicraft-cli`,
-the same build as the app, so a launcher install can use that binary directly. The CLI is published
-on the app's GitHub release, `anicraft-cli-0.3.0-macos-universal.zip` (24 MB), so `anicraft-cli`
-answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v anicraft-cli`. If it answers, `anicraft-cli --version` must report a
-   version matching your AniCraft build. A different version means the CLI and the app have
-   drifted: re-check ids with `anicraft-cli commands` before trusting them.
-2. **Bundle copy** — `"/Applications/AniCraft.app/Contents/MacOS/anicraft-cli" --version`; to make
-   it callable as `anicraft-cli`, link it: `mkdir -p ~/.local/bin && ln -sf
-   "/Applications/AniCraft.app/Contents/MacOS/anicraft-cli" ~/.local/bin/anicraft-cli`.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.3.0
-REL="https://github.com/storytold/anicraft/releases/download/v$APP_VER"
-ASSET="anicraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/anicraft-cli" && cd "$HOME/Downloads/anicraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "anicraft-cli-$APP_VER-macos-universal/anicraft-cli" "$HOME/.local/bin/anicraft-cli"
-"$HOME/.local/bin/anicraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill:
-`export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an
-existing `anicraft-cli` of a different version without telling the user. Prefer the bundle copy
-(step 2) — it is the same build as the app; a downloaded CLI is only needed on a machine without
-the app.
 
 **Core workflow.** Draw on the active layer at the playhead → insert keyframes (`F6`) or blank keyframes (`F7`) → create a classic tween (`timeline.create_tween`) or shape tween (`timeline.create_shape_tween`) → scrub or play → save `.anicraft` → export or publish. Opening `.fla`/`.xfl` imports into an untitled document; Save then asks for a new `.anicraft` name and never overwrites the source (`crates/engine/src/cmds_file.rs`).
 
@@ -203,4 +165,4 @@ Rules that prevent quiet mistakes:
 4. **Never trust a silent export.** Read the JSON the command returns, then check the artefact: `sips -g pixelWidth -g pixelHeight check.png` for dimensions, `file check.gif`/`file check.webp` for the container, and `python3 -c 'import json;json.load(open("scene.json"))'` for Lottie. Treat a zero exit status as insufficient.
 5. **Read the import report.** Opening `.fla`/`.xfl` returns `report`, `skipped`, `kept`, `runs` and `missing_fonts`. Treat reported items as absent; do not assume they survived (`crates/engine/src/cmds_file.rs` `open`).
 6. **Keep the native file and its version.** Save `.anicraft` before and after risky exports; exports are derived artefacts. A new document writes envelope version 3, this build opens v1–v4, and a v5 file is refused with `supports 4` (`crates/engine/src/format.rs`). Archive the `.anicraft` with the exported media and the app version that produced it; recovery autosave is a crash aid, not a backup, and it does not keep undo history (`docs/roadmap.md`; ADR 0015).
-7. **Update between projects.** The app is early alpha and each release moves commands and formats; finish and archive a project, then update, then re-run step 2 on a copy. When an older install refuses a newer `.anicraft`, open it with the newer app instead of editing the version by hand.
+7. **Check between projects.** The app is early alpha and each release moves commands and formats; finish and archive a project, then re-run step 2 on a copy. When an older install refuses a newer `.anicraft`, open it with the newer app instead of editing the version by hand.

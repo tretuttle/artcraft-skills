@@ -15,15 +15,15 @@ description: >-
 
 Matches LightCraft 0.23.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\LightCraft\lightcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # LightCraft
 
 **Start here.** LightCraft is a Lightroom Classic-shaped photo library plus a non-destructive raw developer:
 one folder holds the catalog and any copy-imported originals, and every edit is a command that runs headless or live.
 Route ladder: one-shot `lightcraft-cli run` → `lightcraft-cli mcp` → the app's unauthenticated loopback control
 channel (`lightcraft --control PORT`) → the GUI.
-Installed-version check: `command -v lightcraft-cli && lightcraft-cli --version`; the app bundle also carries one at
-`/Applications/LightCraft.app/Contents/MacOS/lightcraft-cli`, and `"/Applications/LightCraft.app/Contents/MacOS/LightCraft" --version`
-reports the app's own version.
+Installed-version check: `command -v lightcraft-cli && lightcraft-cli --version`.
 If the installed build differs from the 0.23.0 pin, re-read ids and counts from `engine.commands` before acting.
 Never promise a saveable document, a bundled AI model, or sensor-data decoding of every raw: **557 of 1,446**
 Adobe-listed models are verified, and anything else falls back to the embedded camera JPEG.
@@ -183,49 +183,6 @@ lightcraft [OPTIONS] [FILES/FOLDERS…]      # positional paths are imported at 
 
 Useful environment: `LIGHTCRAFT_LIBRARY`, `LIGHTCRAFT_CONTROL_PORT`, `LIGHTCRAFT_CONFIG_DIR` (isolated settings/logs/model profile), `LIGHTCRAFT_LANGUAGE=de|ja|zh-hans|…`, `LIGHTCRAFT_GPU_BACKEND=dx12|vulkan|metal|auto|off`, `LIGHTCRAFT_GPU=0`, `LIGHTCRAFT_LOG=info|debug` / `RUST_LOG`, `LIGHTCRAFT_MEMORY_MB`, `LIGHTCRAFT_NO_PREFS`, `LIGHTCRAFT_NO_NATIVE_MENU`, `LIGHTCRAFT_SAM3_DIR|_MIRRORS|_TOKEN|_REMOTE|_PROMPTS`, `LIGHTCRAFT_DEFRINGE_MODELS`, `LIGHTCRAFT_LENSFUN_DIR|_URL`, `LIGHTCRAFT_CAMERA_PROFILES`, `LIGHTCRAFT_DENOISE_MODELS|_URL|_TOKEN`, `LIGHTCRAFT_HDR_DISPLAY=0`, `LIGHTCRAFT_FPS=1`, `LIGHTCRAFT_PROFILE=1`, `LIGHTCRAFT_BUILD_CHANNEL` (`apps/lightcraft/src/{main,launch_profile}.rs`; other env vars in `crates/engine` and `crates/segment`). Logs go to the settings folder's `logs/lightcraft.log`, rotated on each start.
 
-### Getting the CLI
-
-The ArtCraft Launcher installs `LightCraft.app`, and that bundle carries a CLI of its own beside the app
-executable — `LightCraft.app/Contents/MacOS/lightcraft-cli`, which reports the app's version. The app's GitHub
-release also publishes the CLI on its own, `lightcraft-cli-0.23.0-macos-universal.zip` (**162,925,845 bytes ≈
-155.4 MB**, SHA-256 `bfbc70891314a1f6486d23c1e2f0264d3b6b294cd0531041be4097fadc76b0ba`), which is what you want for
-a `lightcraft-cli` on `PATH` without the app.
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v lightcraft-cli`. If it answers, `lightcraft-cli --version` must report
-   0.23.0. A different version means the CLI and the app have drifted: re-read the pin at the top
-   before trusting ids.
-2. **Beside the app** — `/Applications/LightCraft.app/Contents/MacOS/lightcraft-cli`. Prefer this over the
-   release asset when the app is installed: it is the build that shipped with it. Symlink or `install` it into
-   `~/.local/bin` if you want it on `PATH`:
-   `ln -sf "/Applications/LightCraft.app/Contents/MacOS/lightcraft-cli" "$HOME/.local/bin/lightcraft-cli"`.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.23.0
-REL="https://github.com/storytold/lightcraft/releases/download/v$APP_VER"
-ASSET="lightcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/lightcraft-cli" && cd "$HOME/Downloads/lightcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "lightcraft-cli-$APP_VER-macos-universal/lightcraft-cli" "$HOME/.local/bin/lightcraft-cli"
-"$HOME/.local/bin/lightcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill:
-`export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an existing
-`lightcraft-cli` of a different version without telling the user. Building from source (`cargo install
---path apps/lightcraft-cli --locked`) is a developer path only — full Rust toolchain, minutes of
-compiling; prefer the bundled or released binary above.
-
-Use the CLI and the app from the same release (`docs/mcp.md` "From an installed release").
-
 **Window/document model.** One process = one open library; a main window (grid or Detail) plus an optional second window (`⌘F11`). There are no per-photo documents and no tabs. Switching libraries is File ▸ Open Library… (`app.openLibrary`, `⌘O`) or File ▸ New Library… (`app.newLibrary`); if a library cannot be opened, the app starts an empty session and asks (`ui.inspect` → `libraryProblem`). Pointing Open Library at a Lightroom catalog folder (or a `Backups` folder) offers the importer instead (`docs/control-protocol.md`; `docs/lightroom-catalog-import.md`).
 
 **Keyboard (do not invent others).** Views: `G` grid, `D` detail, `N` survey, `⇧C` compare, `⇧R` reference, `⌘⌥3` map, `F` full-screen preview, `⇧L` Lights Out, `⇧F` filter bar, `/` filmstrip, `F6`/`F7`/`F8` filmstrip/left/right panel, `⇧Tab` Hide All Panels, `\` Filter Bar in grids (Show Original in Detail), `Space` opens the active photo from a grid (in Detail it toggles zoom). Panels/tools: `⌘1`–`⌘6` open Light, Color, Effects, Detail, Optics and **Lens Blur** edit sections; `E` Edit, `C` Crop & Rotate, `M` Masking, `H` Remove, `I` Info, `K` Keywords, `⌘K` Add Keywords (in the Map view it toggles Lock Markers), `⇧P` Presets, `⇧V` Versions, `B`/`L`/`R`/`W` brush/linear/radial/WB picker, `A` aspect lock (crop) / Visualize Spots, `S` soft proof (in grids `S` toggles the stack), `Shift+S` stack set-top. View aids: `Z` zoom, `J` clipping, `Shift+O` crop overlay, `⇧H` tool overlay, `⌘J` View Options, `⌘I` info overlay, `⌥F` focus point, `Y`/`⇧Y`/`⌥Y` before/after. Rating: `0`–`5`, `6`–`9` labels (pressing the same label key again clears it), `P` pick, `X` reject, `U` unflag, `` ` `` cycle flag, `[`/`]` step rating, `⌘↑`/`⌘↓` flag up/down, `⇧0-9/P/X/U` apply-and-advance. Keywords: `⌥1`–`⌥9` apply a set member, `⌥0`/`⌥⇧0` next/previous set. Misc: `Enter` open/done, `Esc` back, `⌘Z` undo, `⌘L` Enable Filters, `⌘⌥⇧C`/`⌘⌥⇧V` copy/paste metadata, `⌘⇧I` import, `⌘⇧E` Edit in PhotoCraft, `⌘⌥E` Edit in Other Editor, `⌘P` print, `⌘⌥↵` slideshow. **All keys are user-remappable** (`app.setShortcut`); `⌘,` and `⌘Q` are reserved (`docs/ui-parity.md` "Shortcuts").
@@ -274,7 +231,6 @@ Use the CLI and the app from the same release (`docs/mcp.md` "From an installed 
 **Do not**
 
 - Do not launch the GUI and drive it with OS-level synthetic input (osascript/System Events, cliclick): it goes to whatever window is frontmost. Use the control channel, `lightcraft-cli snapshot`, or MCP connect mode (repo `AGENTS.md`: "Never send OS-level synthetic input").
-- Do not assume the CLI is missing: the app bundle carries one beside the executable. Only a machine without the app needs the release download.
 - Do not assume a library can be opened by two programs at once (`catalog.lock`); use `--connect` instead.
 - Do not move or remount a library folder while it is open and expect writes to land: saves are pinned to the opened folder's identity and report `unsaved` until the original folder is back (`crates/catalog/src/opened_folder.rs`; `docs/whats-new.md`).
 - Do not expect an older LightCraft build to open a library this one has touched, and do not assume "no visible edit" means "no format change": the upgrade is one way (`crates/catalog/src/journal.rs`).
@@ -289,7 +245,7 @@ Use the CLI and the app from the same release (`docs/mcp.md` "From an installed 
 
 LightCraft is alpha; its library is crash-safe but its output is not self-checking. For every non-trivial task:
 
-1. **Check the installed version first.** `command -v lightcraft-cli && lightcraft-cli --version`; with no CLI on `PATH`, use `/Applications/LightCraft.app/Contents/MacOS/lightcraft-cli --version` (the bundle carries one) or `"/Applications/LightCraft.app/Contents/MacOS/LightCraft" --version` for the app itself. Compare with the pin at the top. If they differ, the installed build wins: re-read ids and counts from `engine.commands` and `lightcraft-cli commands` before acting, and keep app and CLI on the same release.
+1. **Check the installed version first.** `command -v lightcraft-cli && lightcraft-cli --version`. Compare with the pin at the top. If they differ, the installed build wins: re-read ids and counts from `engine.commands` and `lightcraft-cli commands` before acting.
 2. **Throwaway round-trip first.** Make a scratch library (`--library` pointed at a fresh folder, or `lightcraft-cli run --demo`), import one file, change one slider, export, then reopen the export in LightCraft (GUI) or any other viewer and confirm dimensions and pixels. Only then run the real batch. Use `--memory` when you only want to experiment (`apps/lightcraft/src/main.rs`). Re-run this after an app update — rendering can change (process versions V1–V8, V10, V13–V19).
 3. **Never trust a silent export.** `app.export` reports per-file `{path, width, height, bytes, sidecars}` and can report `gpuFallback`, `warning` (an empty `{album}`) and `backups`/`backupFailed`; a size/resolution mismatch or a zero-byte file is the failure you would otherwise miss, so read the file back. `format: "original"` also writes an XMP sidecar (`crates/engine/src/export.rs`).
 4. **Check the render, not just the command.** `ok: true` means the command ran. Poll `ui.inspect` for `loupe.pending == false` (or `loupe.failed`), then capture with `ui.screenshot {"headless": true}` in a running app (GUI-only for a window) or `lightcraft-cli snapshot --demo --script tour.jsonl -o out.png` headless.

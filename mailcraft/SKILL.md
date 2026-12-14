@@ -15,12 +15,12 @@ description: >-
 
 Matches MailCraft 0.17.1.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\MailCraft\mailcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # MailCraft
 
-**Start here.** MailCraft is a mail, calendar, contacts and tasks program, and a community app the
-launcher does not install, so check the build you will drive first — `command -v mailcraft-cli &&
-mailcraft-cli --version` must answer `mailcraft-cli 0.17.1`; a missing CLI means install the release
-asset (below), a different version wins over this pin, so re-check `mailcraft-cli commands --json`.
+**Start here.** MailCraft is a mail, calendar, contacts and tasks program, and a community app, so check the build you will drive first — `command -v mailcraft-cli &&
+mailcraft-cli --version` must answer `mailcraft-cli 0.17.1`; a different version wins over this pin, so re-check `mailcraft-cli commands --json`.
 Route ladder: `mailcraft-cli run` → `mailcraft-cli mcp` on stdio → loopback control channel
 (`--control <port>` plus the per-start key file) → GUI; MCP `--file` takes the mailbox lock, so
 parallel agents share one window through `--connect`. Biggest limits: live interoperability beyond
@@ -202,20 +202,11 @@ Other gaps:
 
 ## How to operate
 
-**Run on macOS.** If MailCraft is missing, use a release artifact or build from source (a
-developer path — full Rust toolchain). The launcher does not install MailCraft's macOS builds.
-
-```sh
-cargo run --release -p mailcraft -- --sample                     # invented mailbox, keeps nothing
-cargo run --release -p mailcraft -- --control 7991               # real mailbox + control channel
-open -a MailCraft                                                # only if you installed it yourself
-```
-
 - App flags (`apps/mailcraft/src/main.rs`): `--sample`, `--control <port>`, `--control-agents-only`, `--mailbox <file>`, `--version`; any other argument is a file to open (`.eml` in its own window, `.ics`/`.vcf` imported after a yes, `.mbox` imported after saying how many and where) or a `mailto:` link. A second start hands its files to the open window and exits.
 - Settings folder holds `mailbox.mailcraft`, its `.blobs` (and any `headers-<n>.pack`), an optional `.dav` cache, `ui.json`, logs and the control key: `~/Library/Application Support/MailCraft` on macOS, `$XDG_CONFIG_HOME/mailcraft` or `~/.config/mailcraft` on Linux/BSD, `%APPDATA%\MailCraft` on Windows (`crates/control-key/src/lib.rs`, `docs/control-protocol.md`). `MAILCRAFT_NO_PREFS` runs without reading or writing preferences.
 - Environment that matters to agents: `MAILCRAFT_CONTROL_PORT`, `MAILCRAFT_CONTROL_AGENTS_ONLY=1`, `MAILCRAFT_CONTROL_KEY` (bridge), `MAILCRAFT_PASSWORD`, `MAILCRAFT_ACCESS_TOKEN`, `MAILCRAFT_MS_CLIENT_ID`/`MAILCRAFT_GOOGLE_CLIENT_ID`/`MAILCRAFT_GOOGLE_CLIENT_SECRET`, `MAILCRAFT_CLIENT_SECRET` (a custom identity provider's client secret for `sync`), `MAILCRAFT_PST_PASSWORD`, `MAILCRAFT_PDFCRAFT_CLI`, `MAILCRAFT_PHOTOCRAFT_CLI`, `MAILCRAFT_DAV=1` (unfinished calendar/contacts server code) and `MAILCRAFT_ZIMBRA=1` (unfinished Zimbra accounts), both off by default. `MAILCRAFT_REPORT_URL` is read at build time (`option_env!`) and `MAILCRAFT_RELEASE_KEY` belongs to the release script; the `MAILCRAFT_BENCH_*`, `MAILCRAFT_FRAME_BENCH_*`, `MAILCRAFT_CONVERSATIONS_BENCH_*` and `MAILCRAFT_SHOTS_DIR` variables belong to harnesses.
 
-**CLI** (`mailcraft-cli` is not inside any app bundle — get it from the release asset):
+**CLI** (`mailcraft-cli`):
 
 ```sh
 mailcraft-cli info demo.mailcraft                    # accounts and counts (JSON)
@@ -269,44 +260,6 @@ The window is 1440×900 pt at 2× with a fixed clock; the headless window has no
 
 **Document model.** One mailbox per window. Everything is a command id: engine ids and the window's `ui.*` ids go through the same `engine.execute`; a command's params are a JSON object, and commands that ask a person a question do not ask it through the control channel (a repeating item is the whole series unless `"scope": "occurrence"` names a day). Anything that writes to other people is refused unless the params say `"send": true`. Up to 13 messages can be written at once, at most 12 windows of their own; a command acting on one takes `"compose": <id>` (`crates/engine/src/composing.rs`, `crates/ui-egui/src/windows.rs`; `docs/control-protocol.md`).
 
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher does not install MailCraft's macOS build, and it does not put
-`mailcraft-cli` on your `PATH`; the bundle ships no CLI binary. The CLI is published on the app's
-GitHub release as `mailcraft-cli-0.17.1-macos-universal.zip`, with `SHA256SUMS.txt` beside it.
-`mailcraft-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v mailcraft-cli`. If it answers, `mailcraft-cli --version` must report
-   `mailcraft-cli 0.17.1`. A different version means the CLI and the app have drifted: re-check
-   `mailcraft-cli commands --json` before trusting ids.
-2. **Bundle copy** — skip it: the launcher's bundle holds only `MailCraft`; go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.17.1
-REL="https://github.com/UCSLabs/mailcraft/releases/download/v$APP_VER"
-ASSET="mailcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/mailcraft-cli" && cd "$HOME/Downloads/mailcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 mailcraft-cli-*/mailcraft-cli "$HOME/.local/bin/mailcraft-cli"
-"$HOME/.local/bin/mailcraft-cli" --version
-```
-
-The zip unpacks to one top-level directory holding `mailcraft-cli` (the release workflow's macOS
-smoke job runs `ls "$dir"/*/mailcraft-cli`; `.github/workflows/package.yml`). `~/.local/bin` must be
-on `PATH`: `export PATH="$HOME/.local/bin:$PATH"`.
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an
-existing `mailcraft-cli` of a different version without telling the user. Building from source
-(`cargo run --release -p mailcraft-cli -- …`, or `cargo install --path apps/mailcraft-cli --locked`)
-is a developer path only — full Rust toolchain, minutes of compiling; prefer the release binary.
-
 ## Working with an AI agent
 
 Legitimate, reliable agent work:
@@ -333,10 +286,9 @@ Public beta, unproven against real servers beyond one mailbox, and often unsigne
 you did not re-open.
 
 1. **Print the installed version first.** `command -v mailcraft-cli && mailcraft-cli --version`
-   must answer `mailcraft-cli 0.17.1`. A missing CLI means "not installed yet", not "not
-   supported": install it from the release asset (*Getting the CLI*) or work from the build the
-   user has. If the version differs, **the installed build wins** — re-run `mailcraft-cli commands
-   --json` and `mailcraft-cli parity` before trusting any id, count or parameter here.
+   must answer `mailcraft-cli 0.17.1`. If the version differs, **the installed build wins** — re-run
+   `mailcraft-cli commands --json` and `mailcraft-cli parity` before trusting any id, count or
+   parameter here.
 2. **Throwaway round trip.** In a scratch directory:
    `mailcraft-cli run --sample --cmd 'folder.new={"name":"T"}' --save t.mailcraft`, then `info`,
    `list`, `export t.mailcraft t.mbox`, then `convert t.mbox t2.mailcraft` and compare `file.info`

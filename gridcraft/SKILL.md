@@ -15,6 +15,8 @@ description: >-
 
 Matches GridCraft 0.20.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\GridCraft\gridcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # GridCraft
 
 **Start here.** GridCraft is an Excel-shaped spreadsheet app (macOS, Windows, Linux, BSD, web) whose
@@ -100,7 +102,7 @@ GridCraft is an open-source reimplementation of Microsoft Excel's workflow in pu
 **391 engine commands**; **282/296 catalog ids**; **22 MCP tools**; **12 CLI subcommands**; **35 control method names in 30 dispatch arms** plus command-id passthrough; **23 advertised UI-only command ids**; **72 shortcut bindings on command specs** plus 5 macOS-only overrides; **413 key-tip sequences**; **19 interface languages**; **28 chart kinds**; **11 shape kinds**; **514/523 worksheet functions**; **3 MCP resources**; **14 `check` round-trip categories**.
 
 - **The control channel requires a token:** the first line of a connection must authenticate with the app's token, and a connection that does not — or later sends a malformed line — is answered once and closed (`apps/gridcraft/src/control_server.rs`; `gridcraft_mcp::control_auth`). The token is `--control-token <token>` or `GRIDCRAFT_CONTROL_TOKEN` (at least 16 characters), else 256 random bits written to a file only the user can read whose path is printed to stderr (`$XDG_RUNTIME_DIR/gridcraft/control-<port>.token`, else `~/.cache/gridcraft/…`; Windows `%USERPROFILE%\.gridcraft\…`). `gridcraft-cli send` and `mcp --connect` read it automatically. A nightly profile gets its own token folder (`set_token_root`), so channels can never authenticate each other.
-- **CLI `gridcraft-cli`** (headless; the app bundle ships no CLI): `info`, `convert`, `eval`, `cat`, `run`, `check`, `sandbox-check`, `commands`, `functions`, `mcp`, `send`, `version` — **12 subcommands** (`apps/gridcraft-cli/src/main.rs`). `--help`/`-h`/`help` prints usage (not a subcommand); `--launch-profile`/`--profile-root` belong to the desktop app and are refused with exit 2.
+- **CLI `gridcraft-cli`** (headless): `info`, `convert`, `eval`, `cat`, `run`, `check`, `sandbox-check`, `commands`, `functions`, `mcp`, `send`, `version` — **12 subcommands** (`apps/gridcraft-cli/src/main.rs`). `--help`/`-h`/`help` prints usage (not a subcommand); `--launch-profile`/`--profile-root` belong to the desktop app and are refused with exit 2.
 - **`check`** recalculates every formula against the file's Excel-cached values (skipping volatile formulas and files flagged `fullCalcOnLoad`), then writes and re-reads the workbook through GridCraft's own writer and compares **14 categories** — package, sheets, values, formulas, numFmts, merges, names, tables, condFormats, validations, charts, comments, hyperlinks, pivots — and validates the package. Flags `--tolerance 1e-9`, `--max-report N`, `--json` (schema `gridcraft-check/1`); exit 1 on any difference. Directory inputs recurse to depth 32, collect at most 100,000 files, key visited directories by (dev, inode) and read only regular files (`apps/gridcraft-cli/src/check.rs`).
 - **`sandbox-check`:** with no program it runs a confined copy of itself that tries each action the sandbox must deny (read outside the policy, write, truncate, TCP/UDP, start/signal a process, list the home directory) plus two that must still work (a thread, reading an allowed file); with `-- PROGRAM ARGS…` it runs that program confined (`--read PATH`/`--exec PATH` add policy paths). Exit 0 = everything as required, 1 = not, 2 = no sandbox for this system (`apps/gridcraft-cli/src/sandbox_check.rs`, `docs/sandbox.md`). macOS needs `/usr/bin/sandbox-exec`; Linux needs Landlock ABI 3 (kernel 6.2); Windows, BSD and the web have none.
 - **MCP server** over stdio, protocol `2025-06-18` (older clients answered in their own version); headless (`--in FILE | --sample NAME`) or remote (`--connect PORT`). **22 tools**: `execute_command`, `list_commands`, `inspect_workbook`, `read_range`, `write_range`, `set_cell`, `get_cell`, `evaluate_formula`, `select`, `format_range`, `insert_chart`, `create_table`, `sort_range`, `filter`, `open_workbook`, `save_workbook`, `new_workbook`, `undo`, `redo`, `screenshot`, `list_functions`, `list_windows`. A message over **16 MB** is answered with `-32600` and dropped. Resources: `gridcraft://workbook`, `gridcraft://commands`, `gridcraft://functions`; `prompts/list` is empty (`crates/mcp/src/{server,tools}.rs`). **`--connect` dials only a loopback address**, so the token is never sent over a network (`crates/mcp/src/backend.rs`).
@@ -143,47 +145,6 @@ GridCraft is an open-source reimplementation of Microsoft Excel's workflow in pu
 - **Nightly builds are a different app** (`GridCraft Nightly`, own profile/icons): they refuse `--control`/`--control-token`, own a separate preference/token folder, and are launched only by the ArtCraft Launcher. Do not expect a nightly to serve a control channel.
 - Environment: `GRIDCRAFT_CONTROL_PORT=<port>`, **`GRIDCRAFT_CONTROL_TOKEN=<token>`** (the control channel requires it), `GRIDCRAFT_NO_PREFS=1` (agent test runs: no preferences or log file), `GRIDCRAFT_NO_NATIVE_MENU`, `GRIDCRAFT_SYSTEM_TITLEBAR=1`, `RUST_LOG` (default `warn,gridcraft*=info`).
 - Settings/logs: `Library/Application Support/GridCraft/` in the user's home — `ui.json`, `prefs.json`, `logs/gridcraft.log` rotated to `gridcraft.1.log`/`gridcraft.2.log`, 16 MiB cap.
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `GridCraft.app`; it does not put `gridcraft-cli` on your `PATH`.
-It ships **no** CLI binary inside the bundle — the bundle holds only `GridCraft` — so a
-launcher-only install has no `gridcraft-cli` at all. The CLI is published on the app's GitHub
-release as `gridcraft-cli-0.20.0-macos-universal.zip` at
-`https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-cli-0.20.0-macos-universal.zip`,
-so `gridcraft-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v gridcraft-cli`. If it answers, `gridcraft-cli --version` must report
-   the version this skill was written against (0.20.0). A different version means the CLI and the
-   app have drifted: re-check `gridcraft-cli commands` before trusting ids.
-2. **Bundle copy** — Skip it: `find "/Applications/GridCraft.app" -name 'gridcraft-cli'` finds
-   nothing, so go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.20.0
-REL="https://github.com/storytold/gridcraft/releases/download/v$APP_VER"
-ASSET="gridcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/gridcraft-cli" && cd "$HOME/Downloads/gridcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "gridcraft-cli-$APP_VER-macos-universal/gridcraft-cli" "$HOME/.local/bin/gridcraft-cli"
-"$HOME/.local/bin/gridcraft-cli" --version
-```
-
-The zip holds one folder with the universal (x86_64 + arm64) executable plus licences and
-README. `~/.local/bin` must be on `PATH` for the shell that runs the skill:
-`export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an
-existing `gridcraft-cli` of a different version without telling the user. Building from source
-(`cargo install --path apps/gridcraft-cli --locked`) is a developer path only — full Rust toolchain,
-minutes of compiling; prefer the release binary above.
 
 ### CLI usage
 

@@ -15,13 +15,15 @@ description: >-
 
 Matches DeckCraft 0.20.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\DeckCraft\deckcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # DeckCraft
 
 **Start here.** DeckCraft makes and exports PowerPoint-compatible decks: slides, masters, layouts, shapes, text, tables, charts, SmartArt, media, transitions and animations; it reads/writes `.pptx`/`.potx`/`.ppsx` and `.deckcraft`, imports `.ppt`, and exports PDF/PNG/JPEG/GIF.
 
 - **Route:** headless `deckcraft-cli` (`run`, `render`, `convert`, `info`, `mcp`) → stdio MCP (`deckcraft-cli mcp`) → loopback control channel (`deckcraft --control PORT`, no authentication) → GUI; a web build installs `window.deckcraft`.
-- **Installed-version check:** `/Applications/DeckCraft.app/Contents/MacOS/DeckCraft --version` must print `deckcraft 0.20.0`; `command -v deckcraft-cli && deckcraft-cli --version` must also print `deckcraft-cli 0.20.0`. A launcher-only install ships no CLI, and a `deckcraft-cli` already on `PATH` can be an old build even when its command count matches.
-- **A stale CLI is drift, not a correction:** the app bundle decides; install the matching 0.20.0 CLI before using `commands`/`describe`, and never rewrite the counts below from an older CLI. If the app bundle itself is not 0.20.0, the installed app wins — re-derive ids and counts from a CLI that matches it.
+- **Installed-version check:** `/Applications/DeckCraft.app/Contents/MacOS/DeckCraft --version` must print `deckcraft 0.20.0`; `command -v deckcraft-cli && deckcraft-cli --version` must also print `deckcraft-cli 0.20.0`. A `deckcraft-cli` already on `PATH` can be an old build even when its command count matches.
+- **A stale CLI is drift, not a correction:** the app bundle decides; do not trust `commands`/`describe` from a CLI that differs from 0.20.0, and never rewrite the counts below from an older CLI. If the app bundle itself is not 0.20.0, the installed app wins — re-derive ids and counts from a CLI that matches it.
 - **Fast loop:** `deckcraft-cli run --cmd 'file.new={}' --cmd 'slide.new={"title":"Probe"}' --save probe.deckcraft`, then `deckcraft-cli info probe.deckcraft` and `deckcraft-cli render probe.deckcraft --all out/`.
 - **Biggest limit:** no MP4/MOV export, no `.ppt` writer, no `.odp`/macros/password protection; PDF artwork is raster, a PPTX round-trip is lossy, and real-world deck fidelity is unmeasured.
 
@@ -141,45 +143,6 @@ The MCP surface is 25 tools: `list_commands`, `run_command`, `batch`, `new_prese
 - **The control channel has no authentication.** It binds loopback only; do not expose or port-forward it. The web `window.deckcraft` object is the same command authority inside the page: any script of the page's origin can call it, so treat a page that embeds DeckCraft as trusted code (`packaging/web/README.md`).
 
 ## How to operate
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `DeckCraft.app`; it does not put `deckcraft-cli` on your `PATH`.
-It ships **no** CLI binary inside the bundle — the bundle holds only `DeckCraft` — so a
-launcher-only install has no `deckcraft-cli` at all. The CLI is published on the app's GitHub
-release, `deckcraft-cli-0.20.0-macos-universal.zip`, so `deckcraft-cli`
-answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v deckcraft-cli`. If it answers, `deckcraft-cli --version` must report
-   0.20.0 to match the pin. A different version means the CLI and the app have drifted: re-check
-   `deckcraft-cli commands` before trusting ids.
-2. **Bundle copy** — Skip it: `find "/Applications/DeckCraft.app" -name 'deckcraft-cli'` finds
-   nothing, so go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.20.0
-REL="https://github.com/storytold/deckcraft/releases/download/v$APP_VER"
-ASSET="deckcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/deckcraft-cli" && cd "$HOME/Downloads/deckcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "deckcraft-cli-$APP_VER-macos-universal/deckcraft-cli" "$HOME/.local/bin/deckcraft-cli"
-"$HOME/.local/bin/deckcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill:
-`export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an
-existing `deckcraft-cli` of a different version without telling the user. Building from source
-(`cargo install --path apps/deckcraft-cli --locked`) is a developer path only — full Rust toolchain,
-minutes of compiling; prefer the release binary above.
 
 ### Launch
 ```sh
@@ -308,7 +271,7 @@ A call rejects if the app does not answer within 30 s (`packaging/web/README.md`
 
 Alpha software with active auto-updates: the installed build is the truth, and a zero exit code is not proof of a good export.
 
-1. **Print the versions and compare with the pin (0.20.0).** `/Applications/DeckCraft.app/Contents/MacOS/DeckCraft --version` must print `deckcraft 0.20.0`; `command -v deckcraft-cli && deckcraft-cli --version` must print `deckcraft-cli 0.20.0`. If the app bundle differs, it wins: re-read ids and counts with a CLI that matches that app. If only the CLI differs, it is CLI drift — install the 0.20.0 CLI before using `deckcraft-cli commands`/`describe` — and say which version you actually drove.
+1. **Print the versions and compare with the pin (0.20.0).** `/Applications/DeckCraft.app/Contents/MacOS/DeckCraft --version` must print `deckcraft 0.20.0`; `command -v deckcraft-cli && deckcraft-cli --version` must print `deckcraft-cli 0.20.0`. If the app bundle differs, it wins: re-read ids and counts with a CLI that matches that app. If only the CLI differs, it is CLI drift — do not trust its `commands`/`describe` output — and say which version you actually drove.
 2. **Round-trip a throwaway deck.** In a temp dir: `deckcraft-cli run --cmd 'file.new={}' --cmd 'slide.new={"title":"Probe"}' --save probe.deckcraft`; `deckcraft-cli info probe.deckcraft`; `deckcraft-cli convert probe.deckcraft probe.pptx`; `deckcraft-cli info probe.pptx` and compare slide count, titles and layouts. Never run destructive tests on the only copy of a deck.
 3. **Spot-check the surface you will drive.** `deckcraft-cli commands FILTER` and `deckcraft-cli describe ID` show the ids and parameter names the installed CLI really accepts; compare them with the tables here before scripting. UI-only commands and pointer/window control need the running desktop app — begin with `ui.inspect` and never click blind; headless MCP accepts only its documented method subset (`references/commands-and-formats.md`).
 4. **Save before every export, then check the artefact.** `file.save` is atomic via a hidden `.saving` sibling; exports are ordinary writes. Check existence and non-zero size, PNG dimensions (and alpha when `transparentBackground` was used), PDF page count and selectable text, `.pptx` reopen plus render, GIF `GIF89a` header/dimensions/frame count, RTF re-open as an outline. Record the command lines and options so a failure is reproducible.

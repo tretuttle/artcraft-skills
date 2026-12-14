@@ -1,3 +1,7 @@
+# artcraft-skills (launcher fork)
+
+> **This fork** (`launcher` branch of tretuttle/artcraft-skills) strips every instruction about installing or updating the apps and CLIs, because the ArtCraft Launcher installs and auto-updates all of them, nightly GUI builds included. A GitHub Action merges upstream every hour and keeps those removals. Install the skills into every agent with `bash tools/install-skills.sh` or `.\tools\install-skills.ps1` (real copies, no symlinks). The upstream README follows unchanged.
+
 # artcraft-skills — ArtCraft Agent Skills
 
 **artcraft-skills is a collection of 20 agent skills (`SKILL.md` files) for the [ArtCraft](https://getartcraft.com) creative suite.** Each skill teaches an AI coding agent to drive one app through its own automation surface — MCP server, headless CLI, or local control channel — and to say plainly what that app can and cannot do yet. Install them into Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity, OpenCode, or any agent that reads the `SKILL.md` standard.

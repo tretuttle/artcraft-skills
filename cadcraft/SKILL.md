@@ -15,12 +15,13 @@ description: >-
 
 Matches CADCraft 0.21.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\CADCraft\cadcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # CADCraft
 
 **Start here.** CADCraft is a pre-alpha 2D AutoCAD-style drafting app. DXF is the dependable
 format; DWG reads and writes through a bundled bridge, but a save can drop unmodelled content, and
-there is no 3D. Route ladder: headless `cadcraft-cli` (a separate download the launcher does not
-install) → `cadcraft-cli mcp` → the app's `--control PORT` JSON channel → the GUI, for a human.
+there is no 3D. Route ladder: headless `cadcraft-cli` → `cadcraft-cli mcp` → the app's `--control PORT` JSON channel → the GUI, for a human.
 Installed-version check: `"/Applications/CADCraft.app/Contents/MacOS/CADCraft" --version` must start
 with `cadcraft 0.21.0` (the build appends its commit hash); on another version the installed app
 wins, so re-check command ids and tool/method counts before trusting them. Never promise AutoCAD-clean output, 3D, PDF underlays or a
@@ -30,7 +31,7 @@ lossless DWG round trip.
 
 CADCraft is an open-source (MIT OR Apache-2.0) 2D CAD and drafting application written in Rust (egui/eframe 0.37, wgpu) for macOS, Windows, Linux, FreeBSD and the web (WebAssembly). It is an independent reimplementation of Autodesk AutoCAD targeting AutoCAD 2027, 2D drafting first (`docs/target-app-parity.md`). Stage: **pre-alpha** — `ROADMAP.md` says five of the six alpha-gate rows fail (startup on older graphics hardware, large/foreign DWGs, layout units, lost clicks, hidden menus/panels); dynamic-block authoring, in-place xref editing and exact ellipse/spline geometry moved to the beta list. The roadmap is direction, not a per-release status, so do not quote its row text as current.
 
-The differentiator: every user-visible action is a command. The engine registry holds **483 commands** — 465 unique literal `CommandSpec::new("<id>")` ids plus the 18 ids the `gc!`/`dc!` constraint macros expand to, with no duplicate ids (467 `CommandSpec::new(` sites: 465 literal + 2 macro bodies). The desktop app's catalog adds **61** UI-only entries (`crates/ui-egui/src/menus.rs`), so the app-level catalog is 544. Re-derive before quoting: `cadcraft-cli commands | jq length` (the app bundle does not install the CLI).
+The differentiator: every user-visible action is a command. The engine registry holds **483 commands** — 465 unique literal `CommandSpec::new("<id>")` ids plus the 18 ids the `gc!`/`dc!` constraint macros expand to, with no duplicate ids (467 `CommandSpec::new(` sites: 465 literal + 2 macro bodies). The desktop app's catalog adds **61** UI-only entries (`crates/ui-egui/src/menus.rs`), so the app-level catalog is 544. Re-derive before quoting: `cadcraft-cli commands | jq length`.
 
 The repo's generated checklist (`docs/parity-checklist.md`) says **482 registered commands** and menu breadth 306/491 — one command behind the registry. Trust `cadcraft-cli commands`, not the checklist.
 
@@ -68,7 +69,7 @@ Everything below is implemented and wired to a command/CLI/MCP/control surface u
 - **Command catalog.** `engine.commands` / `cadcraft-cli commands` return id, label, menu path, shortcut, aliases, parameter docs and enabled state. Headless/CLI catalog = the engine registry (**483**); the desktop app adds **61** `UI_COMMANDS` entries (`crates/ui-egui/src/menus.rs`), so the app catalog is 544. Ids are AutoCAD command names lower-cased.
 - **MCP server (stdio).** `cadcraft-cli mcp` (headless) or `cadcraft-cli mcp --connect 127.0.0.1:PORT [--lazy] [--launch]`. **15 tools** — 12 headless, plus 3 only when connected: `command_line`, `script`, `execute`, `list_commands`, `inspect_drawing`, `query_entities`, `render`, `find_text`, `new_drawing`, `open`, `save`, `cancel`, and app-only `screenshot`, `ui_inspect`, `ui_click` (`crates/mcp/src/tools.rs`). `render` takes `background`/`plot_style`; `find_text` takes `contains` (or `query`). **Headless automation roots:** `--automation-read-root DIR` and `--automation-write-root DIR` confine every file a command reads or writes; a read must lie under either root, a write only under the write root and never at the root itself, and a command not in the classified list is refused outright (`crates/engine/src/file_access.rs`, `crates/engine/src/file_access/commands.rs`, `apps/cadcraft-cli/src/args.rs`). Resources: `cadcraft://drawing` and `cadcraft://commands` (`crates/mcp/src/server.rs`).
 - **JSON control channel.** Desktop app with `--control PORT`; one JSON object per line over `127.0.0.1:PORT`. **Every request must carry `"token": "<session token>"`** — the server starts with a fresh session token in an owner-only file, `cadcraft-control-<port>.token`, in `$XDG_RUNTIME_DIR` (else `~/.cache`; `%LOCALAPPDATA%` on Windows), and logs its path at startup; the MCP bridge reads it automatically only when the connected peer is exactly `127.0.0.1:<port>`, and sends a short `ping` first when a request is longer than the unauthenticated limit (`crates/mcp/src/control_token.rs`, `crates/mcp/src/backend.rs`). **Until a request on a connection has carried the token, a line may be at most 64 KiB**; `params` are not decoded and `id` is capped at 4,096 bytes before the check, so an unauthenticated peer cannot make the app build values (`apps/cadcraft/src/control_server.rs`). The bridge (Unix) refuses a token file that is a symlink, not a plain file, or readable by other users; if neither a runtime dir nor `HOME` exists it refuses rather than using the shared temp dir. **27 top-level methods** in the app, **12** in headless mode: `cmdline.input/script/key/state`, `engine.execute` (alias `command`), `engine.commands`, `drawing.inspect`, `ui.inspect`, `ui.elements`, `ui.menu.list`/`invoke`, `ui.pointer`, `ui.click`, `ui.move`, `ui.drag`, `ui.key`, `ui.text`, `ui.set`, `ui.resize`, `ui.focus`, `ui.screenshot`, `ui.render` (with `window`, `background`, `plot_style`), `app.open`/`save`/`quit`, `control.methods`, `ping`. Limits: 16 connections, 64 queued requests, 256 MiB per line after authentication, 512 MiB buffered across connections, 60 s reply timeout (`state: not-run` = safe to resend, `may-have-run` = inspect first), 10 min idle, 30 s blocked-write timeout; a client that gives up cancels a request the app has not started (`apps/cadcraft/src/control_server.rs`, `crates/ui-egui/src/control.rs`).
-- **CLI `cadcraft-cli`** (separate zip; arguments parsed with clap following RFC-0012): **8 verbs** — `info`, `convert`, `run`, `commands`, `mcp`, `perf`, `sample`, `roundtrip` — plus `--version`/`--help`.
+- **CLI `cadcraft-cli`** (arguments parsed with clap following RFC-0012): **8 verbs** — `info`, `convert`, `run`, `commands`, `mcp`, `perf`, `sample`, `roundtrip` — plus `--version`/`--help`.
 
 | Command | What it does |
 |---|---|
@@ -88,7 +89,7 @@ Everything below is implemented and wired to a command/CLI/MCP/control surface u
 
 ### Platform notes
 
-- Native macOS universal app (signed, notarized DMG; CLI in a separate signed zip, `cadcraft-cli-<ver>-macos-universal.zip`, `packaging/macos/package.sh`). **macOS file events are handled**: a Finder double-click, Open With, Dock drop and `open -a CADCraft plan.dxf` open the drawing as a tab when the app runs, and the bundle claims AutoCAD's and LibreOffice's DWG/DXF UTIs so Finder offers it (`apps/cadcraft/src/apple_events.rs`, `packaging/macos/Info.plist.in`); the landing PR records no run on a Mac, and the window is not brought forward. **Windows**: single-instance — a file opened while CADCraft runs opens as a tab in the running window; MSI per-user-or-machine, with **no 32-bit x86 build**; a portable ZIP with `portable.txt` beside `cadcraft.exe` keeps settings/logs/autosaves in `CADCraftData` (`apps/cadcraft/src/single_instance.rs`, `apps/cadcraft/src/portable.rs`, `packaging/windows/cadcraft.wxs`). **Linux**: AppImage, deb, rpm, Arch `.pkg.tar.zst` and Flatpak (both manifests allow `org.freedesktop.Flatpak` for updates), x86_64/aarch64/riscv64. **FreeBSD**: x86_64 and aarch64 tar. A **nightly channel** builds its own bundle identity and a separate launcher-owned profile root (`apps/cadcraft/src/launch_profile.rs`, `apps/cadcraft/src/build_channel.rs`); the stable bundle is what the launcher installs. macOS file dialogs are **sheets** shown without blocking the window (the #1527 crash), one at a time, and the answer lands on the drawing that asked (`apps/cadcraft/src/sheet.rs`).
+- Native macOS universal app (signed, notarized DMG). **macOS file events are handled**: a Finder double-click, Open With, Dock drop and `open -a CADCraft plan.dxf` open the drawing as a tab when the app runs, and the bundle claims AutoCAD's and LibreOffice's DWG/DXF UTIs so Finder offers it (`apps/cadcraft/src/apple_events.rs`, `packaging/macos/Info.plist.in`); the landing PR records no run on a Mac, and the window is not brought forward. **Windows**: single-instance — a file opened while CADCraft runs opens as a tab in the running window; MSI per-user-or-machine, with **no 32-bit x86 build**; a portable ZIP with `portable.txt` beside `cadcraft.exe` keeps settings/logs/autosaves in `CADCraftData` (`apps/cadcraft/src/single_instance.rs`, `apps/cadcraft/src/portable.rs`, `packaging/windows/cadcraft.wxs`). **Linux**: AppImage, deb, rpm, Arch `.pkg.tar.zst` and Flatpak (both manifests allow `org.freedesktop.Flatpak` for updates), x86_64/aarch64/riscv64. **FreeBSD**: x86_64 and aarch64 tar. A **nightly channel** builds its own bundle identity and a separate launcher-owned profile root (`apps/cadcraft/src/launch_profile.rs`, `apps/cadcraft/src/build_channel.rs`). macOS file dialogs are **sheets** shown without blocking the window (the #1527 crash), one at a time, and the answer lands on the drawing that asked (`apps/cadcraft/src/sheet.rs`).
 - WebAssembly build runs the same UI (`?webgl`, `?cpu`, `?sample`) and a **page-host mode** (`?host=parent` in an iframe, or `data-host="page"` on the canvas) where the host page opens drawings and receives saves as `postMessage`/`DOM CustomEvent`s instead of downloads (`apps/cadcraft-web/src/host.rs`). **No DWG**, no autosave, saves are browser downloads without a host. The web build also exposes `window.cadcraft` (above), and `ui.screenshot` returns an inline PNG because there is no file system.
 - **21 interface languages** (`LANGUAGES` in `crates/ui-egui/src/i18n.rs`: English plus 20 translations); live switching via `ui.language`, `CADCRAFT_LOCALE` and the `ta` code. CJK/Arabic/Hangul/Tamil need an installed matching font; Georgian and Tamil can use the craft-fonts faces.
 - Accessibility: system-cursor restore, animation-effects setting; in-place text editing accepts IME composition and commit.
@@ -130,47 +131,6 @@ Environment variables that matter: `CADCRAFT_CONTROL_PORT`, `CADCRAFT_CONFIG_DIR
 **Right-click.** While a command runs, a quick right-click is Enter and holding it (default 250 ms) opens the shortcut menu; Options ▸ User Preferences ▸ **Right-Click Customization** sets the hold time (100–2000 ms) and the Default/Edit/Command modes. Profile keys: `rightClickDuration`, `rightClickDefault`, `rightClickEdit`, `rightClickCommand` (values `menu`, `repeat`, `enter`, `menuWithOptions`). Options ▸ **Reset** restores the whole interface arrangement.
 
 **Open/save/export flow.** The Open dialog filters DWG/DXF/DWT, SVG/SVGZ **and PDF** (a PDF's first page becomes a new drawing); Save offers DXF, DWG, DWT, SVG, PNG, PDF. On macOS these dialogs are **sheets**: the answer arrives in a later frame, one dialog at a time (a second request is refused), and it applies to the drawing that asked (or is refused with a status message if that drawing was closed). QSAVE/SAVE writes the drawing's own format/version and first keeps the previous file as a `.bak`; SAVEAS `{path, version?, binary?, portableFonts?}` (`portableFonts` writes a Windows font for Linux families that have one and reports the styles missing on Windows in `nonPortableFonts`); the macOS save panel cannot pick a version per file. `document.bytes {format, version, binary, portableFonts?}` returns base64 without touching a file. EXPORT writes dxf|dwg|svg|png|pdf; **PLOT takes the format from the path extension** and refuses an unknown one, and PNG/SVG hold a single sheet; EXPORTPDF always writes PDF; PUBLISH one PDF per sheet; PDFBOOK builds ISO A-series books from frame polylines. In the web build, saves are downloads unless a host page is attached.
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `CADCraft.app`; it does not put `cadcraft-cli` on your `PATH`.
-It ships **no** CLI binary inside the bundle — the bundle holds only `CADCraft` — so a
-launcher-only install has no `cadcraft-cli` at all. The CLI is published on the app's GitHub
-release, `cadcraft-cli-0.21.0-macos-universal.zip` (**68.5 MiB**, 71,861,325 bytes, SHA-256
-`18419d96cc384c04c1939c35e3e73fd1958f195440a36d67004469122ff4b202`) at
-`https://github.com/storytold/cadcraft/releases/download/v0.21.0/cadcraft-cli-0.21.0-macos-universal.zip`,
-so `cadcraft-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v cadcraft-cli`. If it answers, `cadcraft-cli --version` must report
-   0.21.0. A different version means the CLI has drifted from this skill: re-check ids with
-   `cadcraft-cli commands` before trusting them.
-2. **Bundle copy** — Skip it: `find "/Applications/CADCraft.app" -name 'cadcraft-cli'` finds
-   nothing, so go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.21.0
-REL="https://github.com/storytold/cadcraft/releases/download/v$APP_VER"
-ASSET="cadcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/cadcraft-cli" && cd "$HOME/Downloads/cadcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET" -d unpacked
-bin=$(find unpacked -type f -name cadcraft-cli | head -n 1)
-install -m 0755 "$bin" "$HOME/.local/bin/cadcraft-cli"
-"$HOME/.local/bin/cadcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill:
-`export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an
-existing `cadcraft-cli` of a different version without telling the user. macOS is what this recipe
-covers; on Linux/Windows the CLI ships inside the app package.
 
 **Headless CLI (what an agent will use most).**
 ```sh

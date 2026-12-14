@@ -15,12 +15,14 @@ description: >-
 
 Matches TextureCraft 0.7.3.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\TextureCraft\texturecraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # TextureCraft
 
 **Start here.** TextureCraft paints PBR channels onto a 3D mesh — layer stacks with masks and generators, smart materials, mesh-map baking, engine-ready texture-set export.
 - Route: headless `texturecraft-cli` (`new` → `run`/`bake`/`export`/`render`) → MCP (`texturecraft-cli mcp`; uses the open window when permitted) → control channel (`TextureCraft --control <port>`, token-authenticated, app must be running) → GUI.
 - For a windowless session run `texturecraft-cli mcp --headless --read-root DIR --write-root DIR` with the intended input and output folders.
-- Version check: `"/Applications/TextureCraft.app/Contents/MacOS/texturecraft-cli" --version` must print `texturecraft-cli 0.7.3 (...)`; if it differs, the installed build wins — re-read `commands`, MCP `tools/list` and serve `methods` before trusting any count here.
+- Version check: `"C:\Program Files\TextureCraft\texturecraft-cli.exe" --version` must print `texturecraft-cli 0.7.3 (...)`; if it differs, the installed build wins — re-read `commands`, MCP `tools/list` and serve `methods` before trusting any count here.
 - Biggest limit: no `.spp` reader — `.tcraft` is the only project format, so never promise Substance-project import. The live bake preview and auto-rebake are app/control-channel only, never headless.
 
 ## Overview
@@ -250,20 +252,7 @@ Do not assign these:
 
 ## How to operate
 
-### Getting the CLI
-
-The ArtCraft Launcher installs `TextureCraft.app`, and the macOS bundle also
-ships **`texturecraft-cli` beside the app executable**
-(`/Applications/TextureCraft.app/Contents/MacOS/texturecraft-cli`; `packaging/macos/package.sh`).
-Use it directly or link it onto `PATH`:
-
-```sh
-ln -sf "/Applications/TextureCraft.app/Contents/MacOS/texturecraft-cli" "$HOME/.local/bin/texturecraft-cli"
-texturecraft-cli --version    # texturecraft-cli 0.7.3 (<sha> <date>)
-```
-
-The release also publishes a standalone `texturecraft-cli-0.7.3-macos-universal.zip` with
-`SHA256SUMS.txt`; if `texturecraft-cli` is *command not found*, check the bundle path first.
+### Running the app and CLI
 
 - Launch: `open -a TextureCraft` (binary `/Applications/TextureCraft.app/Contents/MacOS/TextureCraft`).
   One project per window; opening/recent projects replace it, and unsaved changes prompt first.
@@ -338,7 +327,7 @@ The release also publishes a standalone `texturecraft-cli-0.7.3-macos-universal.
 
 ## Verification protocol
 
-1. Installed version: `"/Applications/TextureCraft.app/Contents/MacOS/texturecraft-cli" --version`
+1. Installed version: `"C:\Program Files\TextureCraft\texturecraft-cli.exe" --version`
    → expect `texturecraft-cli 0.7.3 (<sha> <date>)`. If it differs, the installed build wins: re-read
    `commands --json`, MCP `tools/list`, serve `methods` and `--help`, and trust those over this
    document.

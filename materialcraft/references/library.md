@@ -1,6 +1,6 @@
 # MaterialCraft — library, formats and presets index
 
-Counts come from the code paths named in each heading and match the bundled `materialcraft-cli`.
+Counts come from the code paths named in each heading and match the `materialcraft-cli` build.
 
 ## Main-graph catalog — 29 entries
 

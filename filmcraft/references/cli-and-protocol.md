@@ -165,9 +165,7 @@ Rules of thumb (`docs/control-protocol.md`):
 
 `filmcraft-cli mcp` (stdio). Headless: `--demo` or `--project cut.fcproj` (neither = empty project), plus
 `--data-dir`. Bridge: `--bridge 127.0.0.1:9886` to the running app (requires the token in the environment).
-`.mcp.json` registers both, pointing at `filmcraft-cli` on `PATH` (install it per `Getting the CLI
-(the launcher installs the app, not the CLI)` in `SKILL.md`), or at `target/release/filmcraft-cli` from a
-source build.
+`.mcp.json` registers both, pointing at `filmcraft-cli` on `PATH`.
 
 Tools — **17** (`crates/automation/src/server.rs`, `#[tool_router]` impl; names are
 the handler names):
@@ -280,16 +278,3 @@ and `script.openPanel|findInScript|addMarkAtSelection|toggleOffscreen|thumbnailB
 `loudnessLufs`, `proresProfile`, `dnxProfile`, `apvProfile`, `h264Profile: baseline|main|high|high10`,
 `h264IntraOnly`, `mxfVideoCodec`, `sequence`, `range: entire|inOut|workArea|custom`, `startSeconds`,
 `endSeconds`, `sdr`, `wait` (default **false** at the engine; the local CLI forces true).
-
-## 5. Building (developers)
-
-```sh
-cargo build --release -p filmcraft -p filmcraft-cli   # app + CLI (packaging/macos/package.sh)
-cargo run --release -p filmcraft -- --control 9886
-cargo xtask ci        # fmt, lints, tests, layering, asset attribution, wasm check, i18n report
-cargo xtask web       # WebAssembly site into target/web/dist
-cargo xtask parity    # menu/effects parity against a local plan/premiere reference
-```
-
-Official packages build with `--features filmcraft/neural-voices` (Kokoro TTS), so a plain `cargo build`
-differs from what the Launcher installs. `whisper` is not enabled by any packaging script.

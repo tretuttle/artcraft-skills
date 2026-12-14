@@ -16,14 +16,16 @@ description: >-
 
 Matches SoundCraft 0.21.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\SoundCraft\soundcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # SoundCraft
 
 **Start here.** SoundCraft is a pre-alpha, clean-room Pro Tools-shaped DAW — multitrack audio/MIDI sessions, a mixer with CLAP/VST3/AU hosting, automation, recording, bounce — one session per app, no tabs.
 
 - **Route ladder:** `soundcraft-cli` headless (`run`, `script`, `commands`, `describe`, `info`, `convert`) → `soundcraft-cli mcp` (stdio, 17 tools) → a running app's control channel (`--control <port>`, 18 methods, loopback, no authentication) → GUI.
-- **Installed version:** `soundcraft-cli --version` must print `soundcraft-cli 0.21.0`; with no CLI, `"/Applications/SoundCraft.app/Contents/MacOS/SoundCraft" --version` prints `soundcraft 0.21.0 (macos aarch64)`. If it differs, the installed build wins — re-check ids with `soundcraft-cli commands --json` and `describe ID` before trusting any count or parameter below.
+- **Installed version:** `soundcraft-cli --version` must print `soundcraft-cli 0.21.0`; the app binary `"/Applications/SoundCraft.app/Contents/MacOS/SoundCraft" --version` prints `soundcraft 0.21.0 (macos aarch64)`. If it differs, the installed build wins — re-check ids with `soundcraft-cli commands --json` and `describe ID` before trusting any count or parameter below.
 - **Biggest limit:** session interchange is import-only — no AAF/OMF/`.ptx` export and no rate conversion of AAF media. Never promise that, MIDI output/clock, MP3/AAC export, ADM/Atmos or video export.
-- **Install reality:** a launcher-only install has no CLI (the bundle holds only `SoundCraft`); agent runs use `--no-audio` and a throwaway `SOUNDCRAFT_CONFIG_DIR`.
+- **Agent runs:** use `--no-audio` and a throwaway `SOUNDCRAFT_CONFIG_DIR`.
 
 ## Overview
 
@@ -131,7 +133,7 @@ SoundCraft is an open-source, pure-Rust digital audio workstation: an independen
 - Video track with thumbnails, Video window with optional timecode burn-in, Video Universe strip; pure-Rust decoding of H.264 (8-bit 4:2:0), Apple ProRes (422 family, 4444/XQ) and Motion JPEG, with H.264/ProRes supplied by shared `craft-video` and the container/bitstream layers by `craft_media` (`crates/video/src/lib.rs`, `crates/video/src/movie.rs`). HEVC, AV1 and DNx movies are recognised by the demuxer but frames return "unsupported". Hostile-frame bounds include an MJPEG pixel/dimension check and per-request H.264 byte/sample budgets.
 - Surround/immersive mixing: **34** main/bus format choices from Mono to 9.1.6 and 1st–7th Order Ambisonics (`ChannelFormat::ALL`, shared `craft-scraft-format`); `setup.main_format`; surround panners; `track.object` for object/bed routing; Renderer window.
 - **Five UI languages**: `en`, `pt-BR`, `fr`, `es`, `zh-Hans` (`Language::ALL`, `crates/ui-egui/src/localization.rs`); English source text is the key, catalogs are compiled in, and a missing entry falls back to English. `ui.language {language?}` reads or sets the tag; Appearance has the picker (`crates/ui-egui/src/panels/extra_windows.rs`). pt-BR, es and zh-Hans cover all fixed strings; fr is partial (~62 %); pt-BR carries engine-error templates, zh-Hans keeps engine diagnostics in English. A system Han fallback and an OFL web font subset are wired (`crates/ui-egui/src/fonts.rs`). No RTL layout or complex-script shaping.
-- Native builds for macOS (universal, signed/notarized), Windows x64/x86/arm64 (per-user install by default), Linux (AppImage, deb, rpm, Flatpak, tar.gz, riscv64 tarball; **XWayland drag-and-drop by default on Wayland**), FreeBSD, and WebAssembly. The web build has no TCP control channel and no filesystem.
+- Native builds for macOS (universal, signed/notarized), Windows x64/x86/arm64, Linux (**XWayland drag-and-drop by default on Wayland**), FreeBSD, and WebAssembly. The web build has no TCP control channel and no filesystem.
 - **Startup update prompt with direct self-updating** (craft-update). The updater reports installing, ready, installed and failed, offers Restart to Update, and starts the installer when the app exits (`crates/ui-egui/src/updates_ui.rs`, `apps/soundcraft/src/main.rs`). A Nightly build is launcher-owned, has no in-app update check, and uses `--launch-profile`/`--profile-root` flags the stable app does not take (`apps/soundcraft/src/launch_profile.rs`).
 
 ## Known limitations and not-implemented
@@ -167,34 +169,6 @@ Do not assign these; each is absent or partial:
 - Environment: `SOUNDCRAFT_CONTROL_PORT` (port or loopback `host:port`; another host is ignored with a warning), `SOUNDCRAFT_CONFIG_DIR` (the whole settings folder; empty disables it), `SOUNDCRAFT_NO_PREFS` (recommended for agent test runs), `SOUNDCRAFT_NO_SYSTEM_FONTS`, `SOUNDCRAFT_WAYLAND` (Linux: `1` keeps native Wayland instead of XWayland), `RUST_LOG`. On/off variables take `1/on/true/yes` or `0/off/false/no`.
 - Settings on macOS: `~/Library/Application Support/SoundCraft/` — `ui.json`, `Autosave/`, `Presets/`, `logs/soundcraft.log`. A `portable.txt` beside the executable switches to `<exe dir>/SoundCraftData`.
 - The Nightly channel is a separate bundle with a launcher-owned profile; do not pass its `--launch-profile`/`--profile-root` flags to `soundcraft-cli` (it refuses them with exit 2).
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `SoundCraft.app`; it does not put `soundcraft-cli` on your `PATH`. It ships **no** CLI binary inside the bundle — `Contents/MacOS` holds only `SoundCraft` — so a launcher-only install has no `soundcraft-cli` at all. The CLI is published on the app's GitHub release: `soundcraft-cli-0.21.0-macos-universal.zip`, **9,862,432 bytes (9.4 MB)**, SHA-256 `8f765ae92917254b5231d75e89acf903f7258f23d1604305385fbe93efcdb6a7` (the `SHA256SUMS.txt` asset is 5,123 bytes). `soundcraft-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v soundcraft-cli`. If it answers, `soundcraft-cli --version` must report 0.21.0. A different version means the CLI has drifted from this skill: re-check ids with `soundcraft-cli commands` before trusting them.
-2. **Bundle copy** — Skip it: `find "/Applications/SoundCraft.app" -name 'soundcraft-cli'` finds nothing, so go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.21.0
-REL="https://github.com/storytold/soundcraft/releases/download/v$APP_VER"
-ASSET="soundcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/soundcraft-cli" && cd "$HOME/Downloads/soundcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "soundcraft-cli-$APP_VER-macos-universal/soundcraft-cli" "$HOME/.local/bin/soundcraft-cli"
-"$HOME/.local/bin/soundcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill: `export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-The downloaded asset unzips to `soundcraft-cli` plus licences and a README, and `--version` prints `soundcraft-cli 0.21.0 (macos aarch64)`. Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an existing `soundcraft-cli` of a different version without telling the user. macOS is what this recipe covers; on Linux/Windows the CLI ships inside the app package.
 
 ### Document and window model
 
@@ -295,7 +269,7 @@ Legitimate work:
 
 SoundCraft is pre-alpha and its docs lag the code in a few places. Run these in order:
 
-1. **Version first.** `soundcraft-cli --version` must print `soundcraft-cli 0.21.0`; with no CLI, `"/Applications/SoundCraft.app/Contents/MacOS/SoundCraft" --version` prints `soundcraft 0.21.0 (macos aarch64)` and `CFBundleShortVersionString` matches. A different version wins over this skill: re-run `soundcraft-cli commands --json` and `describe ID` before trusting any id, count or parameter below, and check that `.scraft` reads `format_version: 1`.
+1. **Version first.** `soundcraft-cli --version` must print `soundcraft-cli 0.21.0`; the app binary `"/Applications/SoundCraft.app/Contents/MacOS/SoundCraft" --version` prints `soundcraft 0.21.0 (macos aarch64)` and `CFBundleShortVersionString` matches. A different version wins over this skill: re-run `soundcraft-cli commands --json` and `describe ID` before trusting any id, count or parameter below, and check that `.scraft` reads `format_version: 1`.
 2. **Discover the build before acting.** `soundcraft-cli commands --json --compact` carries the engine ids (485 in this build), `plugins` lists 31, and a running app reports 558 through `engine.commands`; a mismatch means the installed build has drifted from this skill. Bind to ids, not labels.
 3. **Round-trip and prove the audio.** `session.new` → one edit → `session.save` in a scratch folder → `session.open` it back → `file.bounce_mix`; confirm the returned `bytes`/`seconds` are plausible, `peak_db`/`lufs`/`true_peak_db` are not silent, and `soundcraft-cli info` re-reads the file (a WAV bounce also shows its `bwf.time_reference`, which must be the timecode position you expect). Export to a fresh path; a hard-link refusal means choose another name, not delete files.
 4. **Back up, isolate, and mind the caps.** Copy the whole session folder (`.scraft` + `Audio Files/`), not just the JSON; `Backups/` keeps the newest ten numbered copies. Run agents with `SOUNDCRAFT_CONFIG_DIR` pointing at a fresh folder; recovered autosaves come back with record-arm and input-monitor off, so re-arm explicitly. Keep sessions under 256 MiB — a larger save is refused before any audio is written.

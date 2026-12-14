@@ -5,11 +5,8 @@ Companion to `SKILL.md`. The behaviour below comes from `crates/cli/src/lib.rs`,
 
 ## Where the binary is
 
-`anicraft-cli` ships inside the app bundle next to the GUI binary, and as the release asset
-`anicraft-cli-0.3.0-macos-universal.zip`; `Getting the CLI (the launcher installs the app, not the CLI)`
-in `SKILL.md` covers both — the bundle copy, or the zip checksum-verified against `SHA256SUMS.txt` and
-installed into `~/.local/bin`. The installed app is a universal Mach-O signed with a Developer ID and a
-stapled notarization ticket. `anicraft` is the desktop app;
+`anicraft-cli` ships inside the app bundle next to the GUI binary. The installed app is a universal
+Mach-O signed with a Developer ID and a stapled notarization ticket. `anicraft` is the desktop app;
 `anicraft-cli` is the headless front end. The CLI has no daemon and opens no listening port: its
 transports are argv, stdin/stdout and files.
 

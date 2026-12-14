@@ -15,6 +15,8 @@ description: >-
 
 Matches FigCraft 0.20.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\FigCraft\figcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # FigCraft
 
 **Start here.** Offline, Figma-shaped UI/UX design, prototyping and whiteboard app; documents are
@@ -166,8 +168,7 @@ by the UI, CLI, control channel, agents channel, MCP server, in-app agent and pl
 **Automation surfaces**
 - **`figcraft-cli`** — headless engine with **11 subcommands**: `info`, `diff`, `export`,
   `convert`, `render`, `run`, `commands`, `mcp`, `plugin publish`, `connect publish`, `perf`
-  (`apps/figcraft-cli/src/{args,diff}.rs`, `docs/cli.md`). It is **inside the app bundle**, beside
-  the app binary. Flags: `export --layout flat|flutter|ios|android`,
+  (`apps/figcraft-cli/src/{args,diff}.rs`, `docs/cli.md`). Flags: `export --layout flat|flutter|ios|android`,
   `mcp --when-closed launch|headless|error`; `mcp --attach` is **deprecated**.
   `figcraft-cli commands --json` is the live command catalog (716 entries for this build).
 - **`diff`** compares two files by kind (layers, fills, strokes, effects, interactions, variables,
@@ -217,9 +218,6 @@ by the UI, CLI, control channel, agents channel, MCP server, in-app agent and pl
   ones, keeps one window, has no system fonts/accessibility tree, no in-app Agent tab, no
   HEIC/AVIF/video decode and no camera-raw development (`crates/format/Cargo.toml`,
   `crates/format/src/{penpot_web,sketch_web,video_web}.rs`, `docs/harness.md` › Browser build).
-- Releases package macOS universal, Windows x64/x86/arm64, Linux (AppImage, deb, rpm, Flatpak,
-  tarball), FreeBSD 15.1+ and web; macOS also installs with `brew install --cask figcraft`
-  (`packaging/`, `README.md`).
 - **Session restore**: the desktop app reopens its windows and tabs (per-file watcher keeps saved
   files in sync across instances when a tab has no local edits); `--fresh` starts without the last
   session (`apps/figcraft/src/{args,file_watch}.rs`, `crates/engine/src/restore.rs`,
@@ -315,33 +313,6 @@ requires a root) lets a confined window join, publish to and reconnect on that s
 option — including a mistyped root flag — stops the app at startup (`apps/figcraft/src/args.rs`).
 `--fresh` starts without last session's windows and tabs. A local path or an invite link
 (`figcraft://join?…`) on the command line opens or joins it.
-
-### Getting the CLI (the app bundle ships it)
-
-The launcher installs `FigCraft.app`, and the bundle **also ships the CLI** in its
-`MacOS` folder (241 MB; `packaging/macos/package.sh`); a pre-0.20 bundle does not, and then the
-release zip below is the route. Use it directly:
-
-```sh
-CLI="/Applications/FigCraft.app/Contents/MacOS/figcraft-cli"
-"$CLI" --version            # figcraft-cli 0.20.0
-```
-
-Find it, in this order:
-
-1. **In the bundle** — the `figcraft-cli` in `/Applications/FigCraft.app`'s `MacOS` folder. This
-   is the version matched to the app; prefer it.
-2. **On `PATH`** — `command -v figcraft-cli`. A different version means the CLI and app have
-   drifted; re-read the version pin at the top of this skill before trusting ids.
-3. **From the release** — the universal zip is also published as
-   `figcraft-cli-0.20.0-macos-universal.zip`, **102.0 MB** (106,934,503 bytes), SHA-256
-   `18afa7cce8e246f7c4e243cb190f4238d6cf29cb74e49a9e9dde4afad6e589bd` (`SHA256SUMS.txt`), at
-   `https://github.com/storytold/figcraft/releases/download/v0.20.0/figcraft-cli-0.20.0-macos-universal.zip`.
-   Verify the checksum, then install to `~/.local/bin` (never `sudo` into `/usr/local`, never
-   unzip into `/Applications`).
-
-On Linux the AppImage bundles it: `FigCraft.AppImage cli <args>`. Building from source
-(`cargo install --path apps/figcraft-cli --locked`) is a developer path only.
 
 **CLI surface** (`apps/figcraft-cli/src/args.rs`, `docs/cli.md`):
 
@@ -499,7 +470,7 @@ FigCraft is alpha; treat every automated run as untrusted until checked.
 
 1. **Match the build to this skill.** Run
    `"/Applications/FigCraft.app/Contents/MacOS/figcraft-cli" --version`; it must print
-   `figcraft-cli 0.20.0` (the app binary's `--version` adds its commit id). A `PATH` install may
+   `figcraft-cli 0.20.0` (the app binary's `--version` adds its commit id). A `PATH` copy may
    differ (`command -v figcraft-cli`). On a mismatch the installed build wins: re-read the live
    catalog (`figcraft-cli commands --json | jq length`), the `figcraft-cli mcp` tool list and the
    control-method set before trusting the counts here (716 commands, 25 tools, 19 methods), and take

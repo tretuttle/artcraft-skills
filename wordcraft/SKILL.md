@@ -15,6 +15,8 @@ description: >-
 
 Matches WordCraft 0.21.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\WordCraft\wordcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # WordCraft
 
 **Start here.**
@@ -113,7 +115,7 @@ Do not quote the repo's command counts: `README.md` says "422 commands", `ROADMA
 - Native printing through craft-libs' `craft::print`: `ui.printSettings`, `ui.printPage`, `ui.printSubmit`/`ui.print`, `ui.printCancel`, and `file.printPdf` (also takes `paper` and `pagesPerSheet`: 1|2|4|6|9|16|`"booklet"`|`"bookletReverse"`; `crates/engine/src/cmd/file.rs`). A print job with no CUPS destinations answers `noPrinters` (`crates/ui-egui/src/printing.rs`).
 - Zotero integration (`crates/zotero`, `docs/zotero.md`) — needs the Zotero desktop app running; loopback-only client. In-app: `ui.zotero.*`; from a terminal: `wordcraft-cli zotero <command> <file>` (`addEditCitation`, `addEditBibliography`, `addNote`, `refresh`, `removeCodes`, `setDocPrefs`).
 - Language packs: `proof.packs`, `proof.installPack {"locale"}`, `proof.removePack {"locale"}` install spelling/hyphenation from the suite's font store (language-packs-2, 75 languages). Installation requires the person's download consent; an agent can never turn it on (`docs/mcp.md`).
-- Startup update prompt with direct self-updating (craft-update); Windows installs per-user by default. A Nightly build (`craft-nightly`, version suffix `-nightly.…`) is a separate channel, **refuses a control server**, and takes no agents (`apps/wordcraft/src/main.rs`, `docs/mcp.md`).
+- Startup update prompt with direct self-updating (craft-update). A Nightly build (`craft-nightly`, version suffix `-nightly.…`) is a separate channel, **refuses a control server**, and takes no agents (`apps/wordcraft/src/main.rs`, `docs/mcp.md`).
 
 ## Known limitations and not-implemented
 
@@ -148,7 +150,7 @@ Other gaps:
 - **Saving a password-protected document to another format is refused** unless the call is a copy (`copy: true`, or the CLI's `convert`/`run --save`).
 - Interface translations come from `storytold/craft-i18n`; without the `CRAFT_I18N_DIR` checkout the build is English only. 30 interface languages ship; Indonesian (`id`), European Portuguese (`pt-PT`) and Hebrew are missing (`crates/ui-egui/src/i18n.rs`).
 - The View ▸ Window commands are **desktop-only**; in the web, CLI and a headless MCP session they are disabled.
-- A **Nightly** window refuses `--control` (exit 2) and takes no agents, so do not script a Nightly install.
+- A **Nightly** window refuses `--control` (exit 2) and takes no agents.
 
 ## How to operate
 
@@ -156,30 +158,6 @@ Launch (macOS):
 - App: `open -a WordCraft` or `open -a WordCraft --args <file.docx>`. Binary inside the bundle: `WordCraft.app/Contents/MacOS/WordCraft`. Bundle id `ai.storyteller.wordcraft`.
 - App flags: `wordcraft [--sample] [--control PORT] [--control-token TOKEN | --control-token-file PATH] [FILE…]`; `--version`, `-h|--help` (`apps/wordcraft/src/main.rs` usage). A bad `--control` port (0, non-numeric, out of range) or a missing option value exits with status 2.
 - Environment variables that matter to agents: `WORDCRAFT_CONTROL_PORT`, `WORDCRAFT_CONTROL_TOKEN`, `WORDCRAFT_CONTROL_TOKEN_FILE`, `WORDCRAFT_PROFILE_DIR` (isolated profile incl. recovery/keys), `WORDCRAFT_NO_PREFS`, `WORDCRAFT_REGION=en-US`, `WORDCRAFT_LANGUAGE`, `RUST_LOG`. `WORDCRAFT_PASSWORD` is read by `wordcraft-cli` only, not by the app.
-
-### Getting the CLI
-
-The macOS app bundle ships the CLI: `/Applications/WordCraft.app/Contents/MacOS/wordcraft-cli` (`packaging/macos/package.sh` copies and signs it). The ArtCraft Launcher does **not** put it on `PATH`, so find it in this order:
-
-1. **In the bundle** — `/Applications/WordCraft.app/Contents/MacOS/wordcraft-cli --version`. Use this exact path, or add `Contents/MacOS` to `PATH` for the shell that scripts it. This is the copy that matches the app.
-2. **On `PATH`** — `command -v wordcraft-cli`. A different version means the CLI and app have drifted: re-check the command set with `wordcraft-cli commands --json` before trusting ids.
-3. **Install the release asset** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.21.0
-REL="https://github.com/storytold/wordcraft/releases/download/v$APP_VER"
-ASSET="wordcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/wordcraft-cli" && cd "$HOME/Downloads/wordcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "wordcraft-cli-$APP_VER-macos-universal/wordcraft-cli" "$HOME/.local/bin/wordcraft-cli"
-"$HOME/.local/bin/wordcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH`. Never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an existing `wordcraft-cli` of another version without telling the user. Building from source (`cargo install --path apps/wordcraft-cli --locked`) is a developer path only.
 
 Document and window model: **several documents at once, each in a native window**, and a document can have several windows (`crates/ui-egui/src/windows.rs`). `file.new` opens a document in a new window; `view.newWindow` adds a window on the same document; `view.switchWindows {id?|window?}` lists documents and switches either; `file.closeDocument {id, force?}` closes a document (all its windows). Automation targets a document with `doc` (engine commands name it `id`), and a window with the key `ui.inspect` → `windows`. Recovery is per document.
 
@@ -275,4 +253,4 @@ Alpha software, unproven on files it did not make: trust nothing you did not re-
 3. **Never trust a silent export**: the CLI prints `wrote <path>` on stdout only after the command returned Ok, and a failing command writes nothing; still check that the file exists, is non-zero and re-reads. For PDF/PNG deliverables run `--strict` (exit 3) or `file.strictReport` and act on the report; a pass covers glyphs and pictures, not layout. A PDF conversion may also print a metric-font note on stderr when a font is drawn in a differently measuring face.
 4. **Validate the package**: `wordcraft-cli validate out.docx` before shipping a `.docx` to Word, LibreOffice or an ATS. Exit 0 is a structural pass (a clean sample exercised 58 of the 60 rules), 1 is a corrupt/error finding, 2 means a required input could not be examined.
 5. **Compare structure, not just text**: `inspect`/`document.inspect` shows styles, tables and sections — use it to catch silent loss (content dropped without a warning is the known failure mode; gap #1).
-6. **Keep the user's original and a backup**: work on a copy; WordCraft's save replaces the file in place (atomically, but in place). Recovery copies exist for the desktop app only, are unencrypted, and the newest edits before a crash can be lost. Update the app only between projects and re-check the command set you script against with `wordcraft-cli commands --json`.
+6. **Keep the user's original and a backup**: work on a copy; WordCraft's save replaces the file in place (atomically, but in place). Recovery copies exist for the desktop app only, are unencrypted, and the newest edits before a crash can be lost. Re-check the command set you script against with `wordcraft-cli commands --json`.

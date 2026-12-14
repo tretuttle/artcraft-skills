@@ -6,13 +6,15 @@ description: >-
 
 Matches PdfCraft 0.23.2.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\PdfCraft\pdfcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # PdfCraft
 
-**Start here.** PdfCraft is an alpha, Acrobat-shaped PDF workbench: read and render, organize pages, combine/split, annotate and fill forms, sign, redact, OCR, compare, print, partial prepress, and convert between PDF and Office. Route ladder: headless `pdfcraft-cli` (a separate release asset, not inside the `.app`) → `pdfcraft-cli mcp` (stdio) → the opt-in UI control channel (`--control PORT` plus a token) → the GUI.
+**Start here.** PdfCraft is an alpha, Acrobat-shaped PDF workbench: read and render, organize pages, combine/split, annotate and fill forms, sign, redact, OCR, compare, print, partial prepress, and convert between PDF and Office. Route ladder: headless `pdfcraft-cli` → `pdfcraft-cli mcp` (stdio) → the opt-in UI control channel (`--control PORT` plus a token) → the GUI.
 Check the install before trusting any flag or tool id:
 ```sh
 "/Applications/PdfCraft.app/Contents/MacOS/PdfCraft" --version   # pdfcraft 0.23.2
-pdfcraft-cli --version                                            # only if the CLI is installed
+pdfcraft-cli --version                                            # pdfcraft 0.23.2
 ```
 The installed version wins over this pin: on a mismatch re-check `pdfcraft-cli tools`, `--help` and the `ui.*` method names first. Biggest limit: rendering is borrowed from `hayro` 0.7.x and unmeasured against Acrobat, and the app is alpha — never promise Acrobat-identical output.
 
@@ -111,7 +113,6 @@ Unless a bullet says **partial**, the path is wired into the UI and/or the CLI. 
 ### Platform, interface and packaging
 - Native macOS/Windows/Linux/FreeBSD app plus a WebAssembly shell; no account, telemetry or cloud processing. Windows installs per-user by default.
 - **Interface translations come from pinned `craft-i18n` catalogs** (`craft-i18n.rev`, embedded at build time via `crates/ui-egui/src/i18n.rs`), so no language total is measurable in-tree. Chinese interface text can still show missing-glyph boxes, Arabic RTL is not qualified end to end, and no help is translated. A missing entry falls back to English instead of failing. Preferences ▸ Interface size offers 14 presets from 75 % to 300 %, including 110 % and 115 % (`crates/ui-egui/src/platform/ui_scale.rs`).
-- The macOS `.app` contains only the GUI; the CLI is a separate signed/notarized release asset.
 - **Menus come from craft-menu and are native on macOS**; the Tools panel, toolbar rail and eleven side panels are one craft-ui dock `Workspace` shown by a `DockArea`, and their arrangement is shared with the control channel's `ui.dock.apply` (`crates/ui-egui/src/panels/side_panels.rs`). Home can pin tools through the **Pin a tool…** dialog (`crates/ui-egui/src/dialogs/pin_tools.rs`).
 - **Startup update prompt with direct self-updating** (`craft-update` with the `ui` feature).
 - **Web build partial:** browser print dialog, no crash-recovery store, only a subset of fonts embedded. It exposes an in-page `window.pdfcraft` API over the UI control channel when opened with `?control`, and OCR runs in Web Workers (`apps/pdfcraft-web/src/api.rs`, `apps/pdfcraft-ocr-worker/src/main.rs`); there is no network transport, and the web build answers no `ui.open` and no dock methods.
@@ -154,34 +155,6 @@ The repo's ranked shortfall list is `docs/gaps.md`; read it before promising any
 - Panels/mode/tools: `--panel comments|bookmarks|pages|fields|layers|attachments|signatures|accessibility|tags|search|compare|none`, `--mode all|read|edit|convert|sign`, `--tool <catalogue id>`, `--quick <quick tool>`, `--tools full|expanded|collapsed`, `--tools-side left|right`, `--palette <query>`, `--dialog properties|security|fonts|custom|…|none`.
 - Preferences: `--theme light|dark|system`, `--language auto|<code>`, `--author <name>`, `--date-format …`, `--ui-scale auto|50..300`, `--recent-files 0..50`, and more; keys are taken verbatim.
 - One window, several documents as tabs; split view adds a second pane (`view.split`), and panels can be floated, tab-stacked or split. On Windows and Linux/BSD a launch that only names files hands them to the running instance; `--new-window` starts an independent window.
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `PdfCraft.app`; it does not put `pdfcraft-cli` on your `PATH`. It ships **no** CLI binary inside the bundle — the bundle holds only `PdfCraft` — so a launcher-only install has no `pdfcraft-cli` at all. The CLI is published on the app's GitHub release, `pdfcraft-cli-0.23.2-macos-universal.zip`, so `pdfcraft-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v pdfcraft-cli`. If it answers, `pdfcraft-cli --version` must report 0.23.2, the pin. A different version means the CLI and the app have drifted: re-check `pdfcraft-cli tools` before trusting names.
-2. **Bundle copy** — Skip it: `find "/Applications/PdfCraft.app" -name 'pdfcraft-cli'` finds nothing, so go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.23.2
-REL="https://github.com/storytold/pdfcraft/releases/download/v$APP_VER"
-ASSET="pdfcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/pdfcraft-cli" && cd "$HOME/Downloads/pdfcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "pdfcraft-cli-$APP_VER-macos-universal/pdfcraft-cli" "$HOME/.local/bin/pdfcraft-cli"
-"$HOME/.local/bin/pdfcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill: `export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an existing `pdfcraft-cli` of a different version without telling the user. Linux: `pdfcraft-cli-0.23.2-linux-x86_64.tar.gz` and `pdfcraft-cli-0.23.2-linux-aarch64.tar.gz` are published alongside the macOS zip.
 
 ### Headless CLI
 
@@ -257,16 +230,15 @@ Panels: comments, bookmarks, pages (with its Page tools menu), fields, layers, a
 - Do not use `form_calculation_order fix=true` to repair a formula `cycle`, or `standards_remove_id` as a compliance fix.
 - Do not treat `doc_convert_colours` as a prepress separation: no ICC profile, no output intent, and spot colours are converted rather than kept.
 - Do not put the control token in a shared folder or world-readable file, do not assume the MCP server/control channel is on (both are opt-in and loopback/stdio only), and do not pass a file where the app expects a port.
-- Do not assume `pdfcraft-cli` exists on a machine with only the macOS app installed.
 
 ## Verification protocol
 
-Alpha-software discipline for every session; run these in order. Steps 2–6 need `pdfcraft-cli` — a launcher-only install has none (see Getting the CLI).
+Alpha-software discipline for every session; run these in order. Steps 2–6 need `pdfcraft-cli`.
 
 1. **Pin check — always first.** Print the installed versions and compare with the pin `0.23.2`:
    ```sh
    "/Applications/PdfCraft.app/Contents/MacOS/PdfCraft" --version   # pdfcraft 0.23.2
-   pdfcraft-cli --version                                            # only if the CLI is installed
+   pdfcraft-cli --version                                            # pdfcraft 0.23.2
    ```
    If either differs, the installed app wins: re-check `pdfcraft-cli tools` names, `--help` flags and the `ui.*` method set before acting, and treat this skill's counts as possibly stale.
 2. **Throwaway round-trip.** In a scratch folder: `pdfcraft-cli info in.pdf`, `pdfcraft-cli text in.pdf`, then `pdfcraft-cli edit in.pdf --rotate 1:90 --out out.pdf` to a *new* path, and reopen `pdfcraft-cli info out.pdf`; a damaged save shows as repair warnings in `info`. Keep the original bytes before any full rewrite (redaction, PDF/A conversion, password change, sanitize, Save As with garbage collection).

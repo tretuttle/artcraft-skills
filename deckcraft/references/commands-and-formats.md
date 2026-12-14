@@ -368,10 +368,6 @@ Read-back queries: `file.info`, `file.render {slide?, scale?, edit?, transparent
   a UTF-8 file (blank lines and full-line `#` comments skipped, CRLF and a BOM accepted, 16 MiB a
   line) and may repeat and mix with `--cmd` in order.
 - `app`, `mcp`, `bench [--runs N] [--json]`, `links`, `--version`.
-- The CLI is a **separate signed/notarized zip**, not inside the `.app`
-  (`packaging/macos/package.sh`). `Getting the CLI (the launcher installs the app, not the CLI)` in
-  `SKILL.md` fetches `deckcraft-cli-0.20.0-macos-universal.zip` (91.8 MB; SHA-256 `bf4bbf5e…`), verifies it against
-  `SHA256SUMS.txt` and installs it into `~/.local/bin`.
 
 ## Slide show setup
 
@@ -436,7 +432,7 @@ Environment variables:
   is hand-rolled: an unknown argument is treated as a file path, so a mistyped flag shows up as a
   failed open, not a usage error. `deckcraft-cli` rejects unknown options.
 - CLI: `deckcraft-cli help`, per-subcommand `--help`, `--version` → `deckcraft-cli <version>`.
-- Web: `apps/deckcraft-web` with `trunk build --release`; query flags `?webgl`, `?blank`, `?show`,
+- Web: query flags `?webgl`, `?blank`, `?show`,
   and `?host=parent` (+ `&author=`) for a same-origin framing page that sends files and stores saves
   (`apps/deckcraft-web/src/host.rs`). Every build also installs `window.deckcraft`
   (`apps/deckcraft-web/src/api.rs`). Otherwise: no TCP control channel, no audio output, no

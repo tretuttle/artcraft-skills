@@ -15,11 +15,13 @@ description: >-
 
 Matches MaterialCraft 0.5.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\MaterialCraft\materialcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # MaterialCraft
 
 **Start here.** Node-graph procedural PBR material designer: `.sbs`/`.mcraft` documents, `.mcmat` procedural materials, map and MaterialX OpenPBR export.
 - Route: headless `materialcraft-cli` (12 subcommands) → `materialcraft-cli mcp` (21 tools) → `--control <port>` JSON channel → GUI.
-- Version check: `"/Applications/MaterialCraft.app/Contents/MacOS/materialcraft-cli" --version` must print `materialcraft-cli 0.5.0 (...)`; the bundle CLI is not on `PATH` by default.
+- Version check: `materialcraft-cli --version` must print `materialcraft-cli 0.5.0 (...)`.
 - First move: `materialcraft-cli info <file>` to inspect a package, or `commands --filter <text>` before scripting an id.
 - Biggest limit: no GPU renderer and no in-app mesh-map baker; the 3D view is CPU-only (BVH ray casts, CPU displacement).
 
@@ -47,7 +49,7 @@ cook is cancelled.
 ### One command registry, several ways in
 
 - **137 engine command ids over 43 registry modules** (`crates/engine/src/commands.rs`
-  `command_specs()`; 137 unique `cmd!` literals, and the bundled CLI prints the same set):
+  `command_specs()`; 137 unique `cmd!` literals, and the CLI prints the same set):
   `graph.*` 66, `view.*` 20, `file.*` 14, `edit.*` 13, `library.*` 8, `folder.*` 5, `package.*` 3,
   `explorer.*` 3, `session.*` 3, `material.*` 2. Also in the set: `file.saveAll`,
   `graph.grid.size`, `library.cache.clear`/`configure`, `material.cook`/`info`,
@@ -328,45 +330,6 @@ Do not claim any of these:
   the no-window alternative. Then `library_list` → `graph_new` → `node_add`/`node_connect`/
   `node_param` → `view_render` → `outputs_export` → `material_export` → `package_save`.
 
-### Getting the CLI (the app bundle ships it)
-
-The launcher installs `MaterialCraft.app`, whose bundle **contains**
-`materialcraft-cli` at `Contents/MacOS/materialcraft-cli`, so a launcher install needs no separate
-download. It is not on `PATH`. Find it in this order:
-
-1. **On `PATH`** — `command -v materialcraft-cli`. If it answers, `--version` must report 0.5.0; a
-   different version means the CLI and the app have drifted.
-2. **Inside the bundle** — copy it out (user-local, no `sudo`):
-
-```sh
-BUNDLE="/Applications/MaterialCraft.app/Contents/MacOS/materialcraft-cli"
-mkdir -p "$HOME/.local/bin"
-install -m 0755 "$BUNDLE" "$HOME/.local/bin/materialcraft-cli"
-"$HOME/.local/bin/materialcraft-cli" --version
-```
-
-3. **From the release** (if the bundle copy is missing) — the asset for the pinned version is
-   `materialcraft-cli-0.5.0-macos-universal.zip`:
-
-```sh
-APP_VER=0.5.0
-REL="https://github.com/storytold/materialcraft/releases/download/v$APP_VER"
-ASSET="materialcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/materialcraft-cli" && cd "$HOME/Downloads/materialcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "materialcraft-cli-$APP_VER-macos-universal/materialcraft-cli" "$HOME/.local/bin/materialcraft-cli"
-"$HOME/.local/bin/materialcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH`: `export PATH="$HOME/.local/bin:$PATH"`. Never `sudo` into
-`/usr/local`, never unzip into `/Applications`, and never replace an existing `materialcraft-cli` of
-a different version without telling the user. macOS is the tested path; on Linux/Windows
-the CLI ships inside the app package.
-
 ## Working with an AI agent
 
 - Treat `command_list`, `library_list`, `library.tree`/`library.functions` and `nodes` as the
@@ -403,7 +366,7 @@ the CLI ships inside the app package.
 ## Verification protocol
 
 1. **Check the installed version first.**
-   `"/Applications/MaterialCraft.app/Contents/MacOS/materialcraft-cli" --version` must print
+   `materialcraft-cli --version` must print
    `materialcraft-cli 0.5.0 (...)`. If it differs, the installed app wins: re-run `commands` and
    `nodes` and re-read the ids, parameter names and counts in this skill before using them.
 2. **Round-trip both containers**: `new` → edit → `cook` → `export` → `render` → save as `.sbs`,
@@ -421,7 +384,7 @@ the CLI ships inside the app package.
 5. **Read warnings**: SBS import, linked packages and library entries report warnings/errors instead
    of silently repairing; treat a warning list as part of the result.
 6. **Back up per session**: copy `.sbs`/`.mcraft` files before batch edits, keep the undo limit in
-   mind (default 200 steps), and update the app only between projects.
+   mind (default 200 steps).
 7. **Record the versions you use**: the app version (`MaterialCraft --version` prints
    `MaterialCraft <version> (<sha> <date>)`), the CLI version, and the `.mcmat`/SBS versions you
    shipped.

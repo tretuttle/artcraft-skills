@@ -14,14 +14,14 @@ description: >-
 
 Matches EffectCraft 0.26.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\EffectCraft\effectcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # EffectCraft
 
 **Start here.** EffectCraft composites, animates and renders motion graphics — comps, layers, keyframes,
 308 effects, expressions, 3D, tracking, roto, Lottie, and an After Effects interchange that is a
 documented subset. Route ladder: headless `effectcraft-cli` (`exec`/`run`, then `mcp`) → control
-channel (`effectcraft --control PORT`) → GUI. The `.app` bundles no CLI, so check
-`command -v effectcraft-cli` first and install the 0.26.0 release zip when it is missing — never
-substitute another build. Confirm the version before trusting ids or counts: `effectcraft-cli --version`
+channel (`effectcraft --control PORT`) → GUI. Confirm the version before trusting ids or counts: `effectcraft-cli --version`
 (or `info`, which prints it with the mode and counts), or `CFBundleShortVersionString` for the app; on a
 mismatch the installed build wins — re-check ids and counts. Biggest limits: the app is alpha, and `.aep` import/export carries only what the reader/writer decoded
 and reports the rest — never promise an After Effects-identical render.
@@ -154,7 +154,7 @@ Render Settings/Output Modules cover quality, resolution, time span (**Work Area
 - **Output/import gaps**: no 16-bpc uncompressed, MXF, DNxHR, DPX or Photoshop *sequence* output, and no AVI output (AVI import only); no ProRes RAW, USD/USDZ, Substance `.sbsar`, camera raw, HEIF/AVIF, BRAW/R3D/ARRIRAW.
 - **FBX/DPX/PDF caveats**: FBX is 7.x only, with no animation, skinning, cameras or lights; DPX/Cineon log values are shown as stored; PDF/AI/EPS import lacks JPX/JBIG2 and Illustrator procset EPS. A `.vectorcraft` without a carried PDF is refused with an instruction to save it with Create PDF-Compatible File.
 - **Scripting gaps**: no `.jsxbin`; no separate Legacy ExtendScript engine mode (the `boa` engine implements the documented object model); `BridgeTalk` names the host but cannot message other applications; Startup scripts each get their own global scope, so definitions do not carry between them.
-- **No CLI inside the macOS `.app`** — the universal `effectcraft-cli` comes from its separate release zip (see *Getting the CLI* under How to operate); building it (`cargo build --release -p effectcraft-cli`) is a developer path only. **The control channel has no authentication**, binds `127.0.0.1`, serves at most 16 connections, times out at 60 s, runs work in tenth-of-a-second slices and rejects lines over 4 MiB (`apps/effectcraft/src/control_server.rs`).
+- **The control channel has no authentication**, binds `127.0.0.1`, serves at most 16 connections, times out at 60 s, runs work in tenth-of-a-second slices and rejects lines over 4 MiB (`apps/effectcraft/src/control_server.rs`).
 - **A `nightly-v1` build channel exists for the Launcher** — separate icon, profile root and `-nightly.<date>.<n>.<n>.g<sha>` version suffix; a stable build refuses the Nightly profile and `effectcraft-cli` refuses `--launch-profile`/`--profile-root`. This skill covers the stable app.
 - **Extensions are an install surface, not a sandbox boundary for agents.** Native helpers run native code and start only when asked (`effect.helpers.scan`) or when `EFFECTCRAFT_HELPERS=1`; agents confined with `--automation-read-root`/`--automation-write-root` cannot run `effect.helpers.scan` or `effect.helpers.load`, cannot pass `$N`-referenced params through a confined batch, and a render refuses outward links. A WebAssembly module written for ABI 1 loads, but a module that needs neighbouring frames must declare `ec_api_version` 2 and export `ec_render2`.
 - **Repro scripts are not private.** A repro holds command ids and parameters only — never project or media contents — but parameters can include file paths, layer names and text typed into text layers (`crates/engine/src/replay.rs`, `docs/agents.md`). Read one before sharing it.
@@ -172,34 +172,6 @@ EffectCraft.app/Contents/MacOS/EffectCraft --control 9877 --demo   # the binary 
 ```
 
 Flags: `--control <1-65535>` (or `EFFECTCRAFT_CONTROL_PORT`), `--demo`, `--empty`, `--home`, `--version`; after `--` every argument is a file. An unknown option or a bad port exits before the window opens (`apps/effectcraft/src/main.rs`). The app starts **empty** by default, unlike most one-shot CLI commands, which start with the demo. The Launcher may pass `--launch-profile nightly-v1 --profile-root DIR` before `--`; a stable build refuses that pair.
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `EffectCraft.app`; it does not put `effectcraft-cli` on your `PATH`. The bundle ships **no** CLI binary — `Contents/MacOS` holds only `EffectCraft` — so a launcher-only install has no `effectcraft-cli` at all. The CLI is published on the app's GitHub release as `effectcraft-cli-0.26.0-macos-universal.zip`, so `effectcraft-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v effectcraft-cli`. If it answers, `effectcraft-cli --version` must report the version this skill matches. A different version means the CLI and the app have drifted: re-check `effectcraft-cli commands` before trusting ids.
-2. **Bundle copy** — skip it: the bundle contains no `effectcraft-cli`, so go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.26.0
-REL="https://github.com/storytold/effectcraft/releases/download/v$APP_VER"
-ASSET="effectcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/effectcraft-cli" && cd "$HOME/Downloads/effectcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "effectcraft-cli-$APP_VER-macos-universal/effectcraft-cli" "$HOME/.local/bin/effectcraft-cli"
-"$HOME/.local/bin/effectcraft-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill: `export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an existing `effectcraft-cli` of a different version without telling the user. Building from source (`cargo install --path apps/effectcraft-cli --locked`) is a developer path only — full Rust toolchain, minutes of compiling; prefer the release binary above.
 
 ### CLI
 
@@ -349,8 +321,7 @@ Each headless CLI invocation is a new session: edits survive only if saved; grou
 Alpha software: verify artifacts, not claims. Run this for every delegated task.
 
 1. **Installed version first.** `effectcraft-cli --version` must print `effectcraft-cli 0.26.0`. `effectcraft-cli info`
-   repeats it beside the mode and counts. No `effectcraft-cli` means it is not installed (the `.app`
-   ships none): install the matching release zip, never substitute another build. If the CLI prints a
+   repeats it beside the mode and counts. If the CLI prints a
    different version, the installed app wins: run `effectcraft-cli commands --json` and re-check
    every id, tool and method against the tables above before acting, because this file's counts
    belong to the pinned build. The app's own version is in `Info.plist`

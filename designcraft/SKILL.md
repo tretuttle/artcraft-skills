@@ -15,12 +15,14 @@ description: >-
 
 Matches DesignCraft 0.22.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\DesignCraft\designcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # DesignCraft
 
 **Start here**
 - DesignCraft is an InDesign-class page-layout app for long documents — spreads, parent pages, threaded stories, preflight, print, PDF and EPUB — but it is pre-alpha: treat every export as unverified until you reopen it or look at the render.
 - Route ladder: `designcraft-cli run --cmd` / `script` (headless) → `designcraft-cli mcp` (stdio MCP) → `designcraft --control PORT` (loopback, unauthenticated) → GUI.
-- Version check before anything else: `"/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" --version` must print `designcraft-cli 0.22.0`; a different installed build wins — re-check ids and flags with `designcraft-cli commands` and `describe` before trusting this file.
+- Version check before anything else: `designcraft-cli --version` must print `designcraft-cli 0.22.0`; a different installed build wins — re-check ids and flags with `designcraft-cli commands` and `describe` before trusting this file.
 - Biggest limit: an IDML save is refused when editorial notes or endnotes would be lost (run `file.idmlLosses`, pass `allowLoss` only when accepted); INDD/INDT files and IDML round-trips are unproven on real files.
 - Read `references/agent-surfaces.md` when you need exact CLI flags, all 26 MCP tools, control methods, coordinates/geometry, layer options, table targeting, shortcut import, EPUB splitting or save-as-IDML detail.
 - Never guess a command's parameters: `designcraft-cli commands [FILTER]` lists ids and `designcraft-cli describe ID` returns the exact params.
@@ -108,7 +110,7 @@ The one idea that governs everything: **every user-visible action is a command**
 - **Print** (`file.print`, `file.printers`, `dryRun`, `created`) through the shared `craft-print` spooler — `docs/gaps.md` §10.
 
 ### Automation surfaces — implemented
-- **CLI** `designcraft-cli` (`apps/designcraft-cli/src/main.rs`): `run`, `commands [FILTER]`, `describe COMMAND`, `script`, `app`, `mcp`, `perf`, `bench`, `validate-pdf`, `thumbnail`, `links`, `--version` — **11 subcommands**. It refuses the desktop launcher's `--launch-profile`/`--profile-root` before any subcommand parses them (`designcraft-cli: nightly-v1 is supported only by the DesignCraft desktop launcher protocol`, exit 2). On macOS the app bundle installs it at `Contents/MacOS/designcraft-cli` (`docs/mcp.md`); the same binary is also the release asset `designcraft-cli-0.22.0-macos-universal.zip`, and *Getting the CLI* under *How to operate* covers finding, verifying and installing either one. `mcp` takes `--automation-read-root`/`--automation-write-root` more than once, in `--flag DIR` and `--flag=DIR` spellings; a non-UTF-8 MCP line answers a parse error instead of dying.
+- **CLI** `designcraft-cli` (`apps/designcraft-cli/src/main.rs`): `run`, `commands [FILTER]`, `describe COMMAND`, `script`, `app`, `mcp`, `perf`, `bench`, `validate-pdf`, `thumbnail`, `links`, `--version` — **11 subcommands**. It refuses the desktop launcher's `--launch-profile`/`--profile-root` before any subcommand parses them (`designcraft-cli: nightly-v1 is supported only by the DesignCraft desktop launcher protocol`, exit 2). `mcp` takes `--automation-read-root`/`--automation-write-root` more than once, in `--flag DIR` and `--flag=DIR` spellings; a non-UTF-8 MCP line answers a parse error instead of dying.
 - **MCP server** `designcraft-cli mcp` — stdio JSON-RPC through the shared `craft-mcp-server`, **26 tools**, serving `resources/list` and `resources/read` as well (`designcraft://document`, `designcraft://commands`; batches cap at 1 000): command discovery/execution (`list_commands`, `execute`, `batch`), document I/O and inspection (`inspect_document`, `get_story`, `set_story_text`, `new_document`, `open_document`, `save_document`, `place_image`), rendering (`render_page`, `export_png`, `screenshot`), input/UI tools (`select_tool`, `pointer`, `key`, `type_text`, `ime`, `click`, `drag`, `menu_list`, `ui_inspect`, `ui_set`, `dialog_set/confirm/cancel`). `new_document` takes `binding`; `ui_set` takes `linkBadge`. Read/write root flags confine every path a command touches. Every input schema is **closed** (`additionalProperties: false`) and keys are checked at every level; every tool carries all four MCP hints (`crates/mcp/src/{tools,server}.rs`).
 - **Control channel**: `designcraft --control PORT` serves JSON lines on `127.0.0.1` only; 4 MiB line limit, 16 connections, no authentication (`apps/designcraft/src/control_server.rs`). `crates/ui-egui/src/control.rs`: **28 dispatch arms / 31 accepted method strings** (30 dotted names plus the `command` alias); `ui.set` takes `linkBadge` (`view.linkBadge`). An HTTP request line — a browser's cross-origin `fetch`, `GET /`, junk — is rejected and the connection closed **before** the body runs, so a web page cannot drive the channel (`control_server.rs` tests). Use `engine.commands` / `ui.inspect` to discover live behaviour.
 - **Scripts**: one command per line with `$N.path` references to earlier results (`crates/engine/src/script.rs`; `script.run {text}`). A compact line's parameters must be a JSON object (`command.id {...}`, `command.id={...}`), not bare values. The Scripts panel runs a script as one undo step and restores the document on failure. Bounds: nesting depth 8, 100 000 steps for a script and the scripts it runs, 16 MiB per `${…}` interpolation, 64 MiB per `$N.path` copy, 256 MiB per resolved step parameter tree (`MAX_SCRIPT_DEPTH`, `MAX_SCRIPT_STEPS`, `MAX_INTERPOLATED_BYTES`, `MAX_REFERENCED_BYTES`, `MAX_STEP_PARAM_BYTES`).
@@ -117,7 +119,7 @@ The one idea that governs everything: **every user-visible action is a command**
 - Surface size: **570 engine command ids** (the live registry — `designcraft-cli commands` returns 570; the same set extracted from `cmd!(` in `crates/engine/src` is 571 sites, one of them the `#[cfg(test)]` `test.nestedFailure` registration) and **198 UI command rows** in `UI_COMMANDS` (`crates/ui-egui/src/menus/ui_commands.rs`). MCP has 26 tools; the control surface has 28 arms / 31 method strings. Discover the live list with `designcraft-cli commands` and `describe`.
 
 ### Platforms — implemented
-- macOS, Windows, Linux native (`apps/designcraft`); WebAssembly web build via trunk (`apps/designcraft-web`: WebGPU with a WebGL2 fallback, `?webgl` to force it, `?sample` for the sample magazine). The web build has no control channel, and Save/Export download files instead of writing them (in the "Save documents as" format). Runtime environment variables: `RUST_LOG`, `WGPU_BACKEND`, `WGPU_POWER_PREF`, `WGPU_ADAPTER_NAME`, `WGPU_VALIDATION_INDIRECT_CALL`, `DESIGNCRAFT_CONTROL_PORT`, `DESIGNCRAFT_CONFIG_DIR`, `DESIGNCRAFT_NO_PREFS`, `DESIGNCRAFT_NO_NATIVE_MENU`, `DESIGNCRAFT_WAYLAND` (Linux). Windows installs per-user by default.
+- macOS, Windows, Linux native (`apps/designcraft`); WebAssembly web build via trunk (`apps/designcraft-web`: WebGPU with a WebGL2 fallback, `?webgl` to force it, `?sample` for the sample magazine). The web build has no control channel, and Save/Export download files instead of writing them (in the "Save documents as" format). Runtime environment variables: `RUST_LOG`, `WGPU_BACKEND`, `WGPU_POWER_PREF`, `WGPU_ADAPTER_NAME`, `WGPU_VALIDATION_INDIRECT_CALL`, `DESIGNCRAFT_CONTROL_PORT`, `DESIGNCRAFT_CONFIG_DIR`, `DESIGNCRAFT_NO_PREFS`, `DESIGNCRAFT_NO_NATIVE_MENU`, `DESIGNCRAFT_WAYLAND` (Linux).
 
 ## Known limitations and not-implemented
 
@@ -152,53 +154,7 @@ Ranked shortfall list: `docs/gaps.md` (kept current by the maintainers — read 
 ### Launch on macOS
 - GUI: `open -a DesignCraft` (bundle id `ai.storyteller.designcraft`); to open a file: `open -a DesignCraft brochure.designcraft`. The executable inside the bundle is `Contents/MacOS/DesignCraft`.
 - Real flags of the desktop binary (`apps/designcraft/src/main.rs`): `--sample`, `--control <port>` (also `DESIGNCRAFT_CONTROL_PORT`), `--version`, `--gpu-skip=<list>` (internal restart bookkeeping), plus any number of file paths. `--launch-profile`/`--profile-root` belong to the ArtCraft Launcher's nightly protocol and are consumed before the ordinary parser (`apps/designcraft/src/launch_profile.rs`); do not pass them to `designcraft-cli`, which refuses them with exit 2.
-- **The CLI ships inside the macOS app bundle** at `Contents/MacOS/designcraft-cli`, the same build as the app. An independently installed CLI is not changed by app updates; the bundled one is. *Getting the CLI* below covers the bundle path, the release asset and the install recipe.
 - State lives in the app's settings folder (`~/Library/Application Support/DesignCraft/` on macOS): `ui.json`, `prefs.json`, `logs/designcraft.log` (rotates, 16 MiB cap), `gpu.json`, and `Recovery/`. `portable.txt` next to the app switches to a `DesignCraftData` folder; `DESIGNCRAFT_CONFIG_DIR` overrides both.
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `DesignCraft.app`; it does not put `designcraft-cli` on your `PATH`.
-It **does** ship a copy inside the bundle at `/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli`,
-the same build as the app, so a launcher install can use that binary directly. The CLI is published
-on the app's GitHub release, `designcraft-cli-0.22.0-macos-universal.zip` — **124,500,957 bytes
-(118.7 MiB)** — so `designcraft-cli` answering *command not found* means "not installed yet", not
-"not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v designcraft-cli`. If it answers, `designcraft-cli --version` must
-   report the version this skill was written against (0.22.0). A different version means the CLI and
-   the app have drifted: re-read the version pin at the top of this skill before trusting ids.
-2. **Bundle copy** — `"/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" --version`; to
-   make it callable as `designcraft-cli`, link it: `mkdir -p ~/.local/bin && ln -sf
-   "/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" ~/.local/bin/designcraft-cli`.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.22.0
-REL="https://github.com/storytold/designcraft/releases/download/v$APP_VER"
-ASSET="designcraft-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/designcraft-cli" && cd "$HOME/Downloads/designcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "designcraft-cli-$APP_VER-macos-universal/designcraft-cli" "$HOME/.local/bin/designcraft-cli"
-"$HOME/.local/bin/designcraft-cli" --version
-```
-
-The expected line in `SHA256SUMS.txt` for v0.22.0 is
-`f960151bfabac87b6aa413a7ebe92722127db3c9ce2d02b2b6353627ef0e5680  designcraft-cli-0.22.0-macos-universal.zip`.
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill:
-`export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an
-existing `designcraft-cli` of a different version without telling the user. Prefer the bundle copy
-(step 2) — it is the same commit as the app; a downloaded CLI is only needed on a machine without
-the app. Building from source (`cargo install --path apps/designcraft-cli --locked`) is a developer
-path only — full Rust toolchain, minutes of compiling; prefer the release binary above.
 
 ### CLI reference (exact, from `apps/designcraft-cli/src/main.rs`)
 ```
@@ -332,7 +288,6 @@ claude mcp remove designcraft    # undo the registration; the app and its files 
 - Do not promise layer-aware output for IDML/PSD layer options: only placed-**PDF** layer choices render and export; retained IDML graphic-layer settings warn instead.
 - Do not promise PDF font repair: unembedded fonts in placed PDFs are detected and named, not fixed (gap 28).
 - Do not claim an IDML save is lossless: editorial notes are dropped and endnotes flattened, and the engine refuses such a save unless you pass `allowLoss`. Use `.designcraft` when the document must stay complete.
-- Do not assume a separate CLI install is needed: on macOS the app bundle carries `designcraft-cli` in `Contents/MacOS/`. Use that path (or a separately installed CLI), and say which one you used.
 - Do not run `file.close` or the control method `app.quit` on a dirty document — both discard unsaved work and recovery data. The `app.quit` command (and the UI) asks first.
 - Do not expect the shortcut importer to read `.indk`, apply non-Default contexts, or handle macOS Control-key chords; check `changed` and test a shortcut after importing.
 - Do not move column guides on a locked document; unlock first and re-lock. Do not interpret EPS/PostScript or expect `.indd`/`.indt` fidelity, INDB/INDL, or QuarkXPress import.
@@ -344,7 +299,7 @@ claude mcp remove designcraft    # undo the registration; the app and its files 
 
 DesignCraft is pre-alpha: treat every export as unverified until you have looked at it.
 
-1. **Print the installed version first.** `"/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli" --version` must print `designcraft-cli 0.22.0` (on `PATH`: `command -v designcraft-cli && designcraft-cli --version`). A different version means drift: the installed build wins — re-check ids and flags with `designcraft-cli commands` and `describe` before trusting this skill, and say which copy you used. The bundled CLI updates with the app; a separately installed one does not.
+1. **Print the installed version first.** `designcraft-cli --version` must print `designcraft-cli 0.22.0`. A different version means drift: the installed build wins — re-check ids and flags with `designcraft-cli commands` and `describe` before trusting this skill, and say which copy you used.
 2. **Throwaway round-trip.** `designcraft-cli run --sample --export scratch.designcraft`, then `designcraft-cli run --in scratch.designcraft --export page.png --export page.pdf`; look at the PNG (step 3 proves the PDF standard). If a step fails or geometry moved, stop and report — a failed *step* in a non-`--keep-going` script still leaves earlier steps applied in the live app, so re-inspect before retrying. Isolate runs with `DESIGNCRAFT_CONFIG_DIR` at a scratch folder, `DESIGNCRAFT_NO_PREFS`, and `--automation-read-root`/`--automation-write-root` for MCP.
 3. **Prove the PDF.** `designcraft-cli run --sample --pdf-options '{"standard":"x4"}' --export press.pdf` (or `--in yourfile.designcraft`), then `designcraft-cli validate-pdf press.pdf`: a valid file prints `"valid": true` and `"issues": []`. A plain `--export` writes an ordinary PDF that *fails* PDF/X-4 checks — expected, not a bug. Command results (`file.exportPdf`, MCP `execute`) carry `bytes`, `pages` and `warnings`; `run` prints `wrote … (N pages, bytes)` to stderr. Read the warnings and confirm the file exists and is non-empty.
 4. **Reopen the native file instead of hand-editing it.** The reader validates and upgrades on load, so save → reopen is the cheapest proof that an edit produced a valid document. `meta.json` records the format level the file declares (a plain sample written by 0.22.0 reports `"version": 2`), while the reader accepts up to capability 5. Keep a copy at the start of a session; to deliver files to someone on an older build, round-trip one file on that build first.

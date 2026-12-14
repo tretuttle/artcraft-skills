@@ -15,10 +15,12 @@ description: >-
 
 Matches Craft Anything 0.7.0.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\Craft Anything\craft-anything-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # Craft Anything
 
 **Start here.** Pick this when someone wants to learn how a website, app, game or file works and have a coding agent build a matching project, then check the copy against the original. Not for ordinary development where nothing is studied or compared.
-Route: `/Applications/Craft Anything.app/Contents/MacOS/craft-anything-cli` (every tool) → `craft-anything-cli mcp` (the same tools over stdio) → no loopback control channel → the GUI (`open -a "Craft Anything"`), where the person answers questions, approvals and asset spending; a `craft-anything-cli` on `PATH` is a separate install.
+Route: `/Applications/Craft Anything.app/Contents/MacOS/craft-anything-cli` (every tool) → `craft-anything-cli mcp` (the same tools over stdio) → no loopback control channel → the GUI (`open -a "Craft Anything"`), where the person answers questions, approvals and asset spending.
 Version: `"/Applications/Craft Anything.app/Contents/MacOS/craft-anything-cli" --version` must print `craft-anything-cli 0.7.0`.
 On any other version the installed build wins: re-run `capabilities` and `commands` before trusting an id, a count or a flag below.
 Biggest limit: Clean room is not an OS sandbox — it only withholds Craft Anything's own look-inside tools, and the coding agent you sign in still acts with your permissions.
@@ -92,7 +94,7 @@ Do not assign these:
 
 ## How to operate
 
-- GUI: `open -a "Craft Anything"`; the app binary is `Contents/MacOS/craft-anything`. Do not launch the GUI just to run a CLI command — see *Getting the CLI* below for where `craft-anything-cli` lives and how to install it.
+- GUI: `open -a "Craft Anything"`; the app binary is `Contents/MacOS/craft-anything`. Do not launch the GUI just to run a CLI command.
 - Mode: switch Clean room/Deep in the title bar or Settings, `craft-anything-cli settings-set --key deep_mode --value true`, or `--deep`/`--clean-room` per CLI run.
 - Typical agent flow:
   ```sh
@@ -115,50 +117,6 @@ Do not assign these:
 - Read a source text without a build: `craft-anything-cli core-text-read --path "<absolute path to notes.md>" --offset 0 --limit 200`.
 - Serve the tools: `craft-anything-cli mcp --all-tools` (all 334 in Deep) or `craft-anything-cli mcp --restricted --inbox "<folder>"` on a shared host. A Clean room server can list only the 117 Clean-room tools, whatever `--all-tools` says. The global `--allow-run` skips the consent prompt for tools that run code or change a device: never pass it from an agent session (an agent's CLI ignores it — see *Working with an AI agent*), and only the person enables it, on a target they own; consent stays theirs.
 - Settings live in `config.toml` (`engine::settings::config_dir()`, version 3, written owner-only `0600` in a `0700` folder); `craft-anything-cli doctor` output is the live answer for paths and installed engines.
-
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `Craft Anything.app`; it does not put `craft-anything-cli` on your
-`PATH`. It **does** ship a copy inside the bundle at
-`/Applications/Craft Anything.app/Contents/MacOS/craft-anything-cli`, the same build as the app, so
-a launcher install can use that binary directly. The CLI is published on the app's GitHub release,
-`craft-anything-cli-0.7.0-macos-universal.zip` (30,864,762 bytes / 29.4 MB), so
-`craft-anything-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v craft-anything-cli`. If it answers, `craft-anything-cli --version`
-   must print `craft-anything-cli 0.7.0`. A different version means the CLI
-   and the app have drifted: re-check `craft-anything-cli capabilities` before trusting ids.
-2. **Bundle copy** — `"/Applications/Craft Anything.app/Contents/MacOS/craft-anything-cli"
-   --version`; to make it callable as `craft-anything-cli`, link it: `mkdir -p ~/.local/bin && ln -sf
-   "/Applications/Craft Anything.app/Contents/MacOS/craft-anything-cli"
-   ~/.local/bin/craft-anything-cli`.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.7.0
-REL="https://github.com/storytold/craft-anything/releases/download/v$APP_VER"
-ASSET="craft-anything-cli-$APP_VER-macos-universal.zip"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/craft-anything-cli" && cd "$HOME/Downloads/craft-anything-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "craft-anything-cli-$APP_VER-macos-universal/craft-anything-cli" "$HOME/.local/bin/craft-anything-cli"
-"$HOME/.local/bin/craft-anything-cli" --version
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill:
-`export PATH="$HOME/.local/bin:$PATH"` (put it in your shell profile to keep it).
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an
-existing `craft-anything-cli` of a different version without telling the user. Building from source
-(`cargo install --path apps/craft-anything-cli --locked`) is a developer path only — full Rust
-1.97+ toolchain, minutes of compiling; prefer the release binary above. Prefer the bundle copy
-(step 2) — it is the same build as the app; a downloaded CLI is only needed on a machine without
-the app.
 
 ## Working with an AI agent
 

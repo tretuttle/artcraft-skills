@@ -34,12 +34,6 @@ resource `figcraft://command/<id>`.
 
 ## 2. `figcraft-cli`
 
-The macOS release **ships the CLI inside the app bundle**, beside the app binary (241 MB); the
-separate universal zip (`figcraft-cli-0.20.0-macos-universal.zip`, 102.0 MB, SHA-256
-`18afa7cce8e246f7c4e243cb190f4238d6cf29cb74e49a9e9dde4afad6e589bd`) is also published for a
-`PATH` install. The Linux AppImage bundles it as `FigCraft.AppImage cli …`. `cargo build --release
--p figcraft-cli` is a developer path only.
-
 Eleven subcommands plus `help` / `--help` / `-h` and `--version` / `-V`
 (`apps/figcraft-cli/src/{main,lib,args,diff}.rs`, `docs/cli.md`):
 

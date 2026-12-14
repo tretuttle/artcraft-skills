@@ -16,13 +16,14 @@ description: >-
 
 Matches FilmCraft 0.21.1.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\FilmCraft\filmcraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # FilmCraft
 
 **Start here.** FilmCraft is an end-to-end NLE — timeline/multicam editing, colour grading, effects,
 titles and captions, audio mix, export — for desktop and web. It is alpha (~56 % ready for real work),
 so a valid-looking file proves nothing. Routes: headless `filmcraft-cli` → stdio MCP (`filmcraft-cli mcp`)
-→ tokened control channel (`filmcraft --control <port>` + `FILMCRAFT_CONTROL_TOKEN`) → GUI; the launcher
-installs only `FilmCraft.app`, so `filmcraft-cli` is a separate download and is not inside the bundle.
+→ tokened control channel (`filmcraft --control <port>` + `FILMCRAFT_CONTROL_TOKEN`) → GUI.
 Version: `"/Applications/FilmCraft.app/Contents/MacOS/FilmCraft" --version` should print `filmcraft 0.21.1`
 (or `filmcraft-cli --version` when the CLI is on `PATH`); if it differs, the installed build wins —
 re-check command ids and counts before trusting this skill. Never promise `.prproj` import, plug-in
@@ -182,35 +183,6 @@ Started with `--control`, the app opens without stealing focus. Cmd+Q routes thr
 
 **Data directory (macOS):** `~/Library/Application Support/FilmCraft` — preferences.json, Auto-Save/, Recovery/, Logs/filmcraft.log, Media Cache/, workspaces.json, `Effect Presets/` (scanned `.prfpset`/`.json` packs), presets.json, user export presets. A **screenshot requested without a path** goes to an owner-only `FilmCraft-<nonce>` folder under the system temp dir (`private_temp_dir`) and the reply names the file; the session log and voice-over recordings fall back to that private folder only when no data directory is configured.
 
-### Getting the CLI (the launcher installs the app, not the CLI)
-
-The ArtCraft Launcher installs `FilmCraft.app`; it does not put `filmcraft-cli` on your `PATH`. It ships **no** CLI binary inside the bundle — `Contents/MacOS` holds only `FilmCraft` — so a launcher-only install has no `filmcraft-cli` at all. The CLI is published on the app's GitHub release, **`filmcraft-cli-0.21.1-macos-universal.zip` (103 238 382 bytes, 98.5 MB)**, so `filmcraft-cli` answering *command not found* means "not installed yet", not "not supported".
-
-Find it, in this order:
-
-1. **On `PATH`** — `command -v filmcraft-cli`. If it answers, `filmcraft-cli --version` must report **0.21.1**. A different version means the CLI has drifted from this skill: re-check ids with `filmcraft-cli commands` before trusting them.
-2. **Bundle copy** — skip it: `find "/Applications/FilmCraft.app" -name 'filmcraft-cli'` finds nothing, so go to step 3.
-3. **Install it from the release** — user-local, no `sudo`:
-
-```sh
-APP_VER=0.21.1
-REL="https://github.com/storytold/filmcraft/releases/download/v$APP_VER"
-ASSET="filmcraft-cli-$APP_VER-macos-universal.zip"
-EXPECTED_SHA="97580c16a9ec5f45ca2748fd5d59d689317f947a4776b17a7e236401db877b75"
-mkdir -p "$HOME/.local/bin" "$HOME/Downloads/filmcraft-cli" && cd "$HOME/Downloads/filmcraft-cli"
-curl -fLO "$REL/$ASSET" && curl -fLO "$REL/SHA256SUMS.txt"
-expected=$(grep -F "$ASSET" SHA256SUMS.txt | awk '{print $1}')
-actual=$(shasum -a 256 "$ASSET" | awk '{print $1}')
-[ "$expected" = "$actual" ] && [ "$actual" = "$EXPECTED_SHA" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$ASSET"
-install -m 0755 "filmcraft-cli-$APP_VER-macos-universal/filmcraft-cli" "$HOME/.local/bin/filmcraft-cli"
-"$HOME/.local/bin/filmcraft-cli" --version     # filmcraft-cli 0.21.1
-```
-
-`~/.local/bin` must be on `PATH` for the shell that runs the skill: `export PATH="$HOME/.local/bin:$PATH"`.
-
-Rules: never `sudo` into `/usr/local`, never unzip into `/Applications`, and never replace an existing `filmcraft-cli` of a different version without telling the user. Building from source (`cargo install --path apps/filmcraft-cli --locked`) is a developer path only.
-
 **Control channel with authentication.** Both the desktop and any bridge/raw client must share one token in the environment; without it the desktop never listens:
 
 ```sh
@@ -297,8 +269,7 @@ wrong-but-valid file.
 
 1. **Installed version first.** `"/Applications/FilmCraft.app/Contents/MacOS/FilmCraft" --version` must
    print `filmcraft 0.21.1` (the executable name is `CFBundleExecutable`; on a normal install it is
-   `FilmCraft`). If it prints another version, the installed app wins: run `filmcraft-cli commands --json`
-   once the CLI is installed (`command -v filmcraft-cli`; it is not in the bundle) and recount the control
+   `FilmCraft`). If it prints another version, the installed app wins: run `filmcraft-cli commands --json` and recount the control
    methods and MCP tools before trusting this skill's ids or numbers, then note the build you tested.
 2. **Throwaway round trip.** New project → import one clip → place it → export → `ffprobe` the output →
    reopen the project in a second process and compare `inspect`. Headless: `filmcraft-cli --project
@@ -317,8 +288,7 @@ wrong-but-valid file.
    into an empty folder and `filmcraft-cli --project copy.fcproj inspect project`: a file saved by this
    build reports no missing media and resolves to the saved location, while a v0.21.0 file is offline by
    design and needs Link Media once. The saved-media-path field is optional and adds no schema version,
-   so a v0.21.1 file still opens in v0.21.0 and loses only the fallback; update the app only between
-   projects. `media.findMedia` decides which location wins when both exist.
+   so a v0.21.1 file still opens in v0.21.0 and loses only the fallback. `media.findMedia` decides which location wins when both exist.
 6. **Check the display format before comparing timecodes.** Feet + Frames shows `F+FF` while commands take
    ticks, seconds, frames or timecode; read `sequence.inspect` first. When a parity doc or the README
    disagrees with the code (README "26" blend modes, roadmap "24" presets), the code wins.

@@ -15,6 +15,8 @@ description: >-
 
 Matches NoteCraft 0.0.34.
 
+**Installed and updated by the ArtCraft Launcher.** The launcher installs and auto-updates every app and its CLI, nightly GUI builds included. Never download, build, install or update an app or CLI from this skill: use what is installed. Windows: `C:\Program Files\<App>\<app>-cli.exe` (for example `C:\Program Files\NoteCraft\notecraft-cli.exe`). Linux: the launcher links each app from `~/.local/bin/<app>`. If the installed version differs from the one this skill names, the installed build wins: list its commands before trusting an id.
+
 # NoteCraft
 
 **Start here.** NoteCraft is alpha and OneNote-shaped: one HTML or CommonMark+GFM file per page
@@ -25,7 +27,7 @@ plus `assets/`, in a plain folder tree with no database. Route: `notecraft-cli` 
 command -v notecraft-cli && notecraft-cli --version             # must answer: notecraft-cli 0.0.34
 ```
 
-A missing CLI means install the release asset or the app (whose bundle carries it); another version
+A missing CLI is not fetched by this skill: report it and stop; another version
 wins over the pin — re-read `notecraft-cli commands` and the MCP `tools/list`. Biggest limit: folder
 format 0 and no `.one` writer — never promise OneNote parity, OneNote export or a stable disk format.
 
@@ -200,11 +202,8 @@ section is not implemented (see the next section).
 
 ### Platform, languages, themes
 
-* Release assets for **Windows x64** (MSI/portable), **Linux x64 and aarch64**
-  (deb/rpm/AppImage/tar.gz), **FreeBSD x86_64**, **macOS** (aarch64/x86_64 DMG and CLI zip) and
-  **Android arm64** (APK); a browser WASM demo runs at notecraft.cloud/demo (`README.md`
-  "Downloads" lists the files; `.github/workflows/nightly-release.yml` names the URL and every
-  required asset; `android/`).
+* Platforms: **Windows x64**, **Linux x64 and aarch64**, **FreeBSD x86_64**, **macOS**
+  (aarch64/x86_64) and **Android arm64**; a browser WASM demo runs at notecraft.cloud/demo.
 * The browser build comes from a patch pipeline outside the workspace (`.github/web-build/`,
   `docs/gaps.md`), not an in-tree wasm target; the demo keeps files only in the tab.
 * **Interface languages**: 21 translated locales (ar, de, es, fa, fr, he, hi, hu, it, ja, ka, ko,
@@ -260,31 +259,16 @@ section is not implemented (see the next section).
   no sync service, share sheet or automatic mail attachment (`docs/gaps.md`, `README.md`).
 * **Section passwords**: locking covers the native app; the browser build and old disk blocks are
   not covered (`docs/feature-parity.md`).
-* **macOS packaging**: release DMGs are **not signed or notarized** (the scripts sign ad hoc with
-  `codesign --sign -` when no identity is configured; `packaging/OSX/package.sh` `sign`,
-  `packaging/OSX/README.md`); expect Gatekeeper to require right-click > Open. The CLI zip is
-  ad-hoc signed the same way.
 
 ## How to operate
 
-**Install.** The launcher catalog lists NoteCraft (community) with **no stable release block**, so
-install from the GitHub release instead:
-`NoteCraft-<version>-macos-aarch64.dmg` (unsigned; right-click > Open) or build from source with
-Rust 1.95 or newer (the checkout pins 1.100.1) and edition 2024:
-`cargo build --release -p notecraft` (`README.md` "Quick start"; `rust-toolchain.toml`,
-`Cargo.toml`). Once installed, launch with `open -a "NoteCraft"`; the GUI binary is
+**Launch.** Launch with `open -a "NoteCraft"`; the GUI binary is
 `/Applications/NoteCraft.app/Contents/MacOS/notecraft`. Do not launch the GUI just to read data —
 the CLI and MCP do that without a window. A first start opens a **first-use wizard** (logging
 level, default page format, and whether to add the `welcome-to-notecraft` notebook); it is marked
 seen only once every answer is saved, and a later update replaces the Welcome notebook only while
 its tree still matches the manifest recorded when it was installed
 (`crates/ui-egui/src/app.rs` `finish_first_use_wizard`; `apps/notecraft-setup/src/lib.rs`).
-
-**Get the CLI.** The macOS app carries it at
-`/Applications/NoteCraft.app/Contents/MacOS/notecraft-cli`; the Linux deb/rpm put it at
-`/usr/bin/notecraft-cli` (`packaging/linux/nfpm.yaml`); other setups take the release asset
-`NoteCraft-cli-<version>-macos-<arch>.zip` (check `SHA256SUMS.txt`, then onto `PATH`).
-`notecraft-cli --version` prints `notecraft-cli 0.0.34`.
 
 **Command line — the main agent interface.**
 

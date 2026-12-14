@@ -11,15 +11,7 @@ languages. Related surfaces: save-as-IDML with its loss guard (§1, §7), `links
 ## 1. CLI (`designcraft-cli`)
 
 Source: `apps/designcraft-cli/src/main.rs` (module doc; the `USAGE` const; subcommand dispatch in
-`main`). The macOS DMG installs it **inside the bundle** at
-`Contents/MacOS/designcraft-cli` (`docs/mcp.md` §Where the CLI is), and the same binary is the release
-asset `designcraft-cli-0.22.0-macos-universal.zip` (124,500,957 bytes; SHA-256
-`f960151bfabac87b6aa413a7ebe92722127db3c9ce2d02b2b6353627ef0e5680`) — with that entry in
-`SHA256SUMS.txt`, installed into `~/.local/bin`, exactly as `Getting the CLI (the launcher installs
-the app, not the CLI)` in `SKILL.md` lays out.
-`cargo install --path apps/designcraft-cli --locked` / `cargo build --release -p designcraft-cli` is a
-developer path only (full Rust toolchain and a source checkout), never the agent's first route — the
-release asset above is the portable copy.
+`main`).
 
 ```text
 designcraft-cli run [--in FILE | --sample] [--cmd ID[=JSON]]... [--page N] [--scale S]

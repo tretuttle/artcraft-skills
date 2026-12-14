@@ -9,46 +9,22 @@ workbench, TextureCraft's 3D texture painting and MaterialCraft's node-based pro
 materials — and three outside it: Tangency Labs' SolidCraft parametric CAD, UCS Care Group's
 MailCraft mail, calendar and contacts app, and AlienTech's NoteCraft notes, notebooks and canvas
 pages app. MailCraft and NoteCraft are *community* apps in the ArtCraft Launcher catalog.
-If the user asks you to install, update, or verify these skills, do it for the agent **you** are
-running as.
+If the user asks you to install, update, or verify these skills, use this fork's installer: it copies every
+skill (no symlinks) into every provider folder on the machine.
 
-## Install (pick your target)
+## Install (this fork)
 
-From the release zip — the 20 skill folders and this file sit at the zip root. Point `ZIP` at the
-archive you downloaded, or at the newest one in the full archive folder's `releases/` directory:
+The ArtCraft Launcher installs and auto-updates every app and every CLI, nightly GUI builds included, so
+nothing here installs software. The skills come from the `launcher` branch of
+https://github.com/tretuttle/artcraft-skills, which follows upstream automatically.
 
 ```sh
-ZIP="$(ls -t "$HOME/Downloads"/artcraft-skills-v*.zip | head -1)"   # or: ZIP="$(ls -t releases/artcraft-skills-v*.zip | head -1)"
-
-# Default: OpenAI Codex, ChatGPT desktop, ZCode, Devin, CommandCode, Gemini CLI (~/.agents/skills)
-unzip -o "$ZIP" -d ~/.agents/skills/
-
-# Claude Code
-unzip -o "$ZIP" -d ~/.claude/skills/
-
-# OpenCode
-unzip -o "$ZIP" -d ~/.config/opencode/skills/
-
-# Gemini CLI
-unzip -o "$ZIP" -d ~/.gemini/skills/
-
-# Google Antigravity
-unzip -o "$ZIP" -d ~/.gemini/config/skills/
+bash tools/install-skills.sh          # Linux/macOS: copies into ~/.claude, ~/.cursor, ~/.grok, ~/.agents,
+                                      # ~/.config/opencode, ~/.gemini (Gemini CLI and Antigravity) skill folders
 ```
-
-Windows PowerShell:
 
 ```powershell
-$zip = Get-ChildItem "$HOME\Downloads\artcraft-skills-v*.zip" | Sort-Object LastWriteTime -Descending | Select-Object -First 1   # in the full archive folder use releases\
-Expand-Archive $zip -DestinationPath $HOME\.agents\skills   # or .claude\skills / .config\opencode\skills / .gemini\skills / .gemini\config\skills
-```
-
-Or from source (latest state):
-
-```sh
-git clone https://github.com/midasmatterhorn/artcraft-skills.git && cd artcraft-skills
-bash install.sh              # default → ~/.agents/skills/  (add --claude, --opencode, --gemini or --antigravity to retarget)
-.\install.ps1                # Windows; -Claude / -OpenCode / -Gemini / -Antigravity switches, -Force to overwrite
+.\tools\install-skills.ps1            # Windows: same folders under %USERPROFILE%
 ```
 
 ## Verify
@@ -61,26 +37,6 @@ All 20 skill directories must exist under the chosen target — `anicraft`,
 `agents/openai.yaml`. Print the target directory you used, then tell the user to restart their agent
 session so the skills are discovered.
 
-## The CLI is a separate download
-
-The ArtCraft Launcher installs `<App>.app` only — never `<app>-cli` on your `PATH`. Every app publishes
-its headless CLI as a separate GitHub release asset, `<app>-cli-<ver>-macos-universal.zip`. Eleven apps also
-put a copy inside the bundle at `/Applications/<App>.app/Contents/MacOS/` — `photocraft`, `lightcraft`,
-`designcraft`, `figcraft`, `vectorcraft`, `wordcraft`, `anicraft`, `craft-anything`, `solidcraft`,
-`texturecraft` and `materialcraft`; the other 9 do not, so *command not found* means
-"not installed yet". Download the zip, verify it against `SHA256SUMS.txt`, `install -m 0755` it into
-`~/.local/bin` and put that directory on `PATH` — never `sudo`, never unzip into `/Applications`:
-
-```sh
-REL="https://github.com/<owner/repo>/releases/download/v<ver>"; A="<app>-cli-<ver>-macos-universal.zip"; curl -fLO "$REL/$A" && curl -fLO "$REL/SHA256SUMS.txt"
-[ "$(grep -F "$A" SHA256SUMS.txt | awk '{print $1}')" = "$(shasum -a 256 "$A" | awk '{print $1}')" ] && echo "checksum OK" || { echo "checksum MISMATCH — stop"; exit 1; }
-unzip -oq "$A"
-mkdir -p "$HOME/.local/bin" && install -m 0755 "<app>-cli-<ver>-macos-universal/<app>-cli" "$HOME/.local/bin/<app>-cli"
-```
-
-PdfCraft also publishes Linux CLI tarballs (`pdfcraft-cli-<ver>-linux-{x86_64,aarch64}.tar.gz`). The exact
-asset name, size, version and bundle status for your app are in that app's skill section.
-
 ## Unified MCP gateway (ArtCraft Launcher 0.20+)
 
 The ArtCraft Launcher ships a unified stdio MCP gateway binary, `craft-ai-mcp`
@@ -91,8 +47,7 @@ apps*) is switched on, the launcher copies the gateway into `ArtCraft/mcp/bin`, 
 executable (invoked as `<cli> mcp`), and can register one `ArtCraft` MCP server entry in Claude
 Desktop, Claude Code, Cursor and LM Studio (restarting Claude Desktop on macOS/Windows without
 starting a script host). Apps without a `-cli` binary beside their app executable are omitted from
-`apps.json`, so installing an app's separate CLI (above) is still required for headless CLI/MCP use
-on the 9 apps that do not bundle it.
+`apps.json`.
 
 With the same switch on, a plain `<cli> mcp` (no `--control`, port or token) drives the **open
 window** through the suite's agents channel: the window publishes `agent-connection.json` in its

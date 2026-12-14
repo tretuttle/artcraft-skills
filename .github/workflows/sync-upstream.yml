@@ -1,0 +1,56 @@
+name: Sync upstream into launcher
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: launcher
+          fetch-depth: 0
+
+      - name: Mirror upstream main into this fork's main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/merge-upstream" -f branch=main || true
+
+      - name: Merge upstream into launcher, keeping our removals
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git fetch https://github.com/midasmatterhorn/artcraft-skills.git main
+          UP=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$UP" HEAD; then echo "already up to date"; exit 0; fi
+          if ! git merge --no-edit -X ours -m "Merge upstream $(git rev-parse --short "$UP")" "$UP"; then
+            git diff --name-only --diff-filter=U | while read -r f; do
+              if git cat-file -e "HEAD:$f" 2>/dev/null; then git checkout --ours -- "$f" && git add -- "$f"; else git rm -q -- "$f"; fi
+            done
+            git commit --no-edit
+          fi
+          git push origin HEAD:launcher
+
+      - name: Flag install text that came in with the merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hits=$(grep -rln -E "Getting the CLI|releases/download|curl -fLO|cargo install" --include=SKILL.md . || true)
+          missing=$(for d in */; do [ -f "$d/SKILL.md" ] && ! grep -q "Installed and updated by the ArtCraft Launcher" "$d/SKILL.md" && echo "$d"; done || true)
+          if [ -n "$hits$missing" ]; then
+            body=$(printf 'Upstream brought install text or a new skill into `launcher`. Strip it by hand.\n\nInstall text in:\n%s\n\nMissing the launcher note:\n%s\n' "$hits" "$missing")
+            gh issue list --state open --search "Strip upstream install text in:title" --json number -q '.[0].number' | grep -q . \
+              || gh issue create --title "Strip upstream install text" --body "$body"
+          fi
